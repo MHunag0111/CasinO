@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: casino-card-club
+    name: playcasino
     runtime: node
     plan: free
     branch: main
