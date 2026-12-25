@@ -3,7 +3,7 @@
 const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs'),E=require('./engine.js');
 const nodes=new Map(),events={},jobs=new Map(),data=new Map();let j=0;
 function node(q){if(!nodes.has(q))nodes.set(q,{innerHTML:'',textContent:'',hidden:false,value:'',dataset:{},classList:{add(){},remove(){},toggle(){}},style:{setProperty(){}}});return nodes.get(q);}
-const env={window:{CasinO:E},document:{querySelector:node,querySelectorAll:()=>[],documentElement:{style:{setProperty(){}}},addEventListener:(type,cb)=>events[type]=cb},location:{protocol:'file:'},localStorage:{getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)},setTimeout:(f,ms)=>{let id=++j;jobs.set(id,{f,ms});return id},clearTimeout:id=>jobs.delete(id),setInterval:()=>0,clearInterval(){},Math,Date,console,navigator:{}};
+const env={window:{CasinO:E,CasinoCrests:require('./crests.js')},document:{querySelector:node,querySelectorAll:()=>[],documentElement:{style:{setProperty(){}}},addEventListener:(type,cb)=>events[type]=cb},location:{protocol:'file:'},localStorage:{getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)},setTimeout:(f,ms)=>{let id=++j;jobs.set(id,{f,ms});return id},clearTimeout:id=>jobs.delete(id),setInterval:()=>0,clearInterval(){},Math,Date,console,navigator:{}};
 vm.createContext(env);vm.runInContext(fs.readFileSync(__dirname+'/app.js','utf8'),env);
 const html=()=>node('#main').innerHTML;
 const click=(d)=>events.click({target:{closest:()=>({dataset:d,disabled:false})},preventDefault(){}});
@@ -26,3 +26,8 @@ for(let mode of ['holdem','blackjack','draw','doubt']){
 let p=JSON.parse(data.get('casino-profile-v050'));assert.equal(p.hands,4);assert.equal(Object.keys(p.played).length,4);assert.ok(p.ach.includes('all'));
 click({page:'collection'});assert.ok(html().includes('Table themes'));click({item:'ivory'});p=JSON.parse(data.get('casino-profile-v050'));assert.equal(p.back,'ivory');
 click({page:'profile'});node('#nameInput').value='Matthew';click({click:'saveName'});assert.ok(html().includes('Matthew'));console.log('Client wiring smoke test passed: four complete hands, draw selection, profile, achievements, collection and exit modal.');
+
+
+assert.equal((html().match(/data-rank-preview=/g)||[]).length,95);assert.ok(html().includes('Eternal Ascendant'));click({rankPreview:'93'});assert.equal(node('#modal').hidden,false);assert.ok(node('#modal-content').innerHTML.includes('Omega'));node('#closeRankPreview').onclick();assert.equal(node('#modal').hidden,true);console.log('All 94 rank crests, featured rank and enlarged preview verified.');
+
+const crestArt=require('./crests.js');const illustrations=Array.from({length:94},(_,i)=>crestArt.render(i,'test'));assert.equal(new Set(illustrations).size,94);assert.equal(crestArt.themes.length,25);for(let i=0;i<94;i++){assert.ok(illustrations[i].includes('data-crest-index=\"'+i+'\"'));assert.ok(illustrations[i].includes('viewBox=\"0 0 112 128\"'))}

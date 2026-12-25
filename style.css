@@ -55,3 +55,48 @@
 
 
 .account-panel{margin-bottom:18px}.account-panel h2{margin-bottom:8px}.account-panel p{margin:8px 0 12px}.account-note{font-size:.82rem;color:var(--muted,#a9bcad)}#googleButton{min-height:42px;display:flex;align-items:center;max-width:100%}
+
+/* Casino insignia gallery — metal rims, enamel, suit art and division plaques. */
+.casino-crest{display:block;width:100%;height:auto;overflow:visible;filter:drop-shadow(0 4px 4px #0007)}
+.profile-overview{align-items:stretch}
+.current-crest-panel{display:flex;align-items:center;gap:20px;background:radial-gradient(ellipse at 22% 45%,#b48a3f1b,transparent 65%),var(--panel)}
+.current-crest-art{display:block;flex:0 0 130px;width:130px;border:0;background:none;padding:0;cursor:pointer}
+.current-crest-info{min-width:0;flex:1}
+.current-crest-info>small{color:var(--gold);font-size:11px;letter-spacing:.14em;font-weight:700}
+.current-crest-info h2{font-size:clamp(21px,2vw,30px);line-height:1.1;margin:8px 0 4px}
+.current-crest-info .rank-points{font-size:20px;font-weight:650;color:var(--gold);margin:6px 0 12px}
+.current-crest-info .progress{margin:0 0 10px}
+.rank-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,370px),1fr));gap:14px;align-items:start}
+.crest-tier{position:relative;min-width:0;padding:14px 10px 10px;border:1px solid var(--line);border-radius:15px;background:radial-gradient(ellipse at 50% 0%,color-mix(in srgb,var(--tier-accent) 15%,transparent),transparent 65%),var(--panel)}
+.crest-tier h3{text-align:left;margin:0 5px 9px;border-left:3px solid var(--tier-accent);padding-left:8px;color:var(--text,#eee5d7);font:700 16px/1.25 Georgia,serif}
+.crest-stages{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.crest-stage{position:relative;display:flex;min-width:0;align-items:center;flex-direction:column;gap:3px;padding:5px 2px 9px;border:1px solid transparent;border-radius:10px;background:transparent;color:var(--text,#e9eee5);cursor:pointer;transition:background .2s,border-color .2s,transform .3s;overflow:visible}
+.crest-image{display:block;width:min(100%,89px);max-width:89px;aspect-ratio:112/128;position:relative}
+.crest-stage strong{font-size:13px;font-family:Georgia,serif;color:var(--text,#e9eee5);white-space:nowrap}
+.crest-stage small{font-size:10px;color:var(--muted,#a4b5ab);white-space:nowrap;font-variant-numeric:tabular-nums}
+.crest-stage:hover,.crest-stage:focus-visible{background:#ffffff08;border-color:var(--tier-accent);outline:none}
+.crest-stage.is-current{background:color-mix(in srgb,var(--tier-accent) 15%,transparent);border-color:var(--tier-accent);box-shadow:inset 0 0 15px #dcb66b16}
+.crest-stage.is-reached .crest-image{filter:drop-shadow(0 0 6px #bfcf7533)}
+.crest-status{font-size:9px;text-transform:uppercase;letter-spacing:.07em;font-weight:750;color:var(--tier-accent);line-height:1.1}
+.crest-stages.single-stage{grid-template-columns:1fr}
+.single-stage .crest-stage{flex-direction:row;justify-content:center;gap:16px;padding:5px 12px;align-items:center}
+.single-stage .crest-image{width:89px}
+.crest-preview{text-align:center;padding:8px 0}
+.crest-preview-art{width:min(244px,80%);margin:0 auto 8px;background:radial-gradient(ellipse at 50% 48%,#d5ae4733,transparent 68%);padding:10px}
+.crest-preview h2{margin:0 0 10px}.crest-preview p{margin:0 0 20px}
+.rank-stat{position:relative;padding-right:70px !important;overflow:visible}
+.rank-stat-art{width:60px;position:absolute;right:7px;top:50%;transform:translateY(-50%);pointer-events:none}
+@media(prefers-reduced-motion:no-preference){
+ .casino-crest{transition:transform .32s cubic-bezier(.2,.8,.2,1),filter .32s}
+ .crest-stage:hover .casino-crest,.current-crest-art:hover .casino-crest{transform:translateY(-3px) scale(1.08);filter:drop-shadow(0 7px 6px #0007) drop-shadow(0 0 7px #e6c47544)}
+ .crest-stage.is-current .casino-crest,.current-crest-art .casino-crest{animation:crest-breathe 3.6s ease-in-out infinite}
+ @keyframes crest-breathe{0%,100%{filter:drop-shadow(0 4px 4px #0007) drop-shadow(0 0 3px #d5b16b33)}50%{filter:drop-shadow(0 5px 5px #0007) drop-shadow(0 0 10px #d5b16b77)}}
+}
+@media(max-width:560px){.current-crest-art{flex-basis:99px;width:99px}.current-crest-panel{gap:13px}.crest-tier{padding:12px 6px 8px}.crest-stage small{font-size:9px}.crest-stage strong{font-size:12px}.rank-stat-art{width:43px;right:4px}.rank-stat{padding-right:47px!important}}
+/* Prevent long rank names from forcing the lobby or profile columns wider. */
+.stat-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+.rank-stat strong{display:block;overflow-wrap:anywhere;font-size:clamp(17px,2vw,23px)}
+.profile-overview{grid-template-columns:repeat(2,minmax(0,1fr))}
+.current-crest-info h2{overflow-wrap:anywhere}
+@media(max-width:1050px){.profile-overview{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){.stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}

@@ -78,3 +78,7 @@ Use **Profile / Sign in** in the lobby. Guests can continue normally; their exis
 Server-only environment variables: `GOOGLE_CLIENT_ID` (web client with the CasinO URL as an authorized JavaScript origin), `SUPABASE_URL`, `SUPABASE_SECRET_KEY` (or legacy `SUPABASE_SERVICE_ROLE_KEY`), and a random `SESSION_SECRET` of at least 32 characters. Do not expose secret values to browsers or commit them. Run the included `database.sql` only if the private `casino_state` table and row 1 do not already exist. The server uses a revision-checked write and never gives a browser direct database access. This singleton JSON storage is intended for the current small preview, not a large public deployment. The game table itself lives in memory; only completed hands, cosmetics, display name and profile statistics persist across restarts.
 
 The account integration tests use generated test signing keys and a mocked database; a live Google sign-in must be verified by a user with an actual account.
+
+## Rank artwork (v0.6.1)
+
+Original casino-themed rank insignia: 25 visual families across all 94 stages, with division markers, individual motifs, an enlarged crest preview, and a responsive gallery. The previously duplicated final Eternal IV label is now Eternal Ascendant; its existing RP threshold and every other progression threshold remain unchanged.
