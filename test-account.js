@@ -1,0 +1,46 @@
+'use strict';
+const assert=require('node:assert/strict'),crypto=require('node:crypto');
+Object.assign(process.env,{GOOGLE_CLIENT_ID:'test-client.apps.googleusercontent.com',SUPABASE_SECRET_KEY:'sb_secret_test-not-real',SUPABASE_URL:'https://test.supabase.co',SESSION_SECRET:crypto.randomBytes(32).toString('hex'),PORT:'0',HOST:'127.0.0.1',NODE_ENV:'test'});
+let row={revision:0,profiles:{}}, simulateConflict=true;
+const {publicKey,privateKey}=crypto.generateKeyPairSync('rsa',{modulusLength:2048}),jwk={...publicKey.export({format:'jwk'}),kid:'test-key'};
+const realFetch=global.fetch;
+global.fetch=async (input,opts={})=>{
+ const u=new URL(input);
+ if(u.hostname==='www.googleapis.com')return Response.json({keys:[jwk]},{headers:{'Cache-Control':'max-age=300'}});
+ if(u.hostname==='test.supabase.co'){
+  assert.equal(opts.headers.apikey,process.env.SUPABASE_SECRET_KEY);
+  assert.equal(u.pathname,'/rest/v1/casino_state');assert.equal(u.searchParams.get('id'),'eq.1');
+  if(opts.method==='GET')return Response.json([row]);
+  if(opts.method==='PATCH'){const next=JSON.parse(opts.body);if(simulateConflict){simulateConflict=false;row.revision++;return Response.json([])}if(u.searchParams.get('revision')!=='eq.'+row.revision)return Response.json([]);row=next;return Response.json([row])}
+  throw Error('Unexpected DB operation');
+ }return realFetch(input,opts)
+};
+const server=require('./server');
+function jwt(nonce,sub='person-A',extra={}){const enc=o=>Buffer.from(JSON.stringify(o)).toString('base64url');let payload=enc({alg:'RS256',kid:'test-key'})+'.'+enc({iss:'https://accounts.google.com',aud:process.env.GOOGLE_CLIENT_ID,exp:Math.floor(Date.now()/1000)+600,sub,nonce,given_name:'Test Player',...extra});return payload+'.'+crypto.sign('RSA-SHA256',Buffer.from(payload),privateKey).toString('base64url')}
+(async()=>{try{
+ if(!server.listening)await new Promise(r=>server.once('listening',r));const base='http://127.0.0.1:'+server.address().port;
+ const req=async(op,data={},cookie='')=>{let r=await realFetch(base+'/api/'+op,{method:'POST',headers:{'Content-Type':'application/json',Cookie:cookie},body:JSON.stringify(data)});return {status:r.status,data:await r.json(),cookies:r.headers.getSetCookie?.()||String(r.headers.get('set-cookie')||'').split(/, (?=casino_)/)}};
+ const config=await req('account-config');assert.equal(config.data.enabled,true);let challenge=config.cookies[0].split(';')[0];assert.match(config.cookies[0],/HttpOnly/);
+ const bad=await req('account-login',{credential:jwt(config.data.nonce,'person-A',{aud:'wrong'})},challenge);assert.equal(bad.status,401);
+ assert.equal((await req('account-login',{credential:jwt('wrong')},challenge)).status,401);
+ assert.equal((await req('account-login',{credential:jwt(config.data.nonce,'person-A',{exp:1})},challenge)).status,401);
+ const parts=jwt(config.data.nonce).split('.');parts[2]=Buffer.alloc(256).toString('base64url');
+ assert.equal((await req('account-login',{credential:parts.join('.')},challenge)).status,401);
+ assert.equal((await req('club-start',{mode:'blackjack'})).status,401);
+ let login=await req('account-login',{credential:jwt(config.data.nonce)},challenge);assert.equal(login.status,200);assert.equal(login.data.profile.name,'Test Player');const cookie=login.cookies.find(c=>c.startsWith('casino_account=')).split(';')[0];assert.match(login.cookies[0],/HttpOnly/);
+ assert.equal(Object.keys(row.profiles).length,1);
+ assert.equal((await req('club-start',{mode:'blackjack'},cookie+'x')).status,401);
+ let r=await req('club-start',{mode:'blackjack'},cookie);assert.equal(r.status,200);let d=r.data;assert.equal(d.game.deck,undefined);
+ assert.equal((await req('club-action',{seq:d.game.seq-1,action:{type:'wager',amount:10}},cookie)).status,409);
+ r=await req('club-action',{seq:d.game.seq,action:{type:'wager',amount:10},xp:1e9,rp:1e9},cookie);assert.equal(r.status,200);d=r.data;
+ if(d.game.phase!=='settled'){r=await req('club-action',{seq:d.game.seq,action:{type:'stand'}},cookie);assert.equal(r.status,200);d=r.data}
+ assert.equal(d.game.phase,'settled');assert.equal(d.profile.hands,1);assert.ok(d.profile.xp<=30);
+ const xp=d.profile.xp;d=(await req('club-state',{},cookie)).data;assert.equal(d.profile.xp,xp);assert.equal(d.profile.hands,1);
+ r=await req('club-equip',{id:'ivory',price:0},cookie);assert.equal(r.status,200);assert.equal(r.data.profile.back,'ivory');assert.ok(r.data.profile.credits<300);
+ assert.equal((await req('club-equip',{id:'not-real'},cookie)).status,400);
+ const cfgB=await req('account-config');let b=await req('account-login',{credential:jwt(cfgB.data.nonce,'person-B')},cfgB.cookies[0].split(';')[0]);assert.equal(b.data.profile.hands,0);assert.equal(b.data.profile.back,'green');
+ assert.equal(Object.keys(row.profiles).length,2);assert.equal((await req('account-config',{},cookie)).data.profile.xp,xp);
+ let cfgAgain=await req('account-config');let loginAgain=await req('account-login',{credential:jwt(cfgAgain.data.nonce)},cfgAgain.cookies[0].split(';')[0]);assert.equal(loginAgain.data.profile.xp,xp);assert.equal(loginAgain.data.profile.back,'ivory');
+ assert.match((await req('account-logout',{},cookie)).cookies[0],/Max-Age=0/);
+ console.log('Google account integration passed: signed credential, audience/nonce/expiry/signature rejection, cookie tamper rejection, CAS conflict, separate profiles, server-authoritative rewards, reload and equipment persistence.');
+ }finally{server.close()}})().catch(e=>{console.error(e);process.exitCode=1});

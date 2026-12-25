@@ -13,7 +13,7 @@ The third studio game. A dependency-free browser card club with original emerald
 4. Choose Private rooms, Create private room, or enter a friend's six-character room code. Host starts the match and advances settled hands. Empty seats are filled by AI; tables have three seats.
 5. Stop the server with Ctrl+C. Set PORT to override 8080, or HOST=127.0.0.1 to restrict access to this computer.
 
-The room server is authoritative: each player receives their own cards and the public board, not other private cards until showdown/reveal. It uses opaque per-seat tokens. Rooms are stored in RAM, expire after six hours of inactivity, and do not survive server restarts. This single-instance preview can be hosted on Render for private-code play with friends. It adds basic origin validation, rate limiting and security headers, but is not a production-scale security-reviewed service. There is no sign-in, reconnect flow, global leaderboard, account sync, or public matchmaking; a disconnected player can stall a hand. Practice progression is local and rooms are unranked. The Blackjack mode is single-player.
+The room server is authoritative: each player receives their own cards and the public board, not other private cards until showdown/reveal. It uses opaque per-seat tokens. Rooms are stored in RAM, expire after six hours of inactivity, and do not survive server restarts. This single-instance preview can be hosted on Render for private-code play with friends. It adds basic origin validation, rate limiting and security headers, but is not a production-scale security-reviewed service. There is no room reconnect flow, global leaderboard, or public matchmaking; a disconnected player can stall a hand. Guest practice progress is local; signed-in practice progress is server-validated and synced. Rooms are unranked. The Blackjack mode is single-player.
 
 ## Render deployment
 1. Create a separate GitHub repository named CasinO; upload the contents of this directory (not the ZIP itself). Commit to main.
@@ -22,7 +22,7 @@ The room server is authoritative: each player receives their own cards and the p
 4. Wait for the live URL. Open it on two devices, create a private room, join via room code, and finish one hand. Verify /healthz returns ok:true.
 5. Subsequent commits to the linked main branch automatically deploy. Keep the service single-instance because room state is in memory.
 
-Free service instances can spin down after 15 minutes of inactivity; room state disappears on restart, redeploy or spin-down. The first visit after idle may be slow. Profile progression still lives in the local browser. Use test accounts and play chips only. No authentication, reconnection, database, cross-device account sync, public matchmaking, or payment processing is included. This is a private-room preview, not a real-money casino.
+Free service instances can spin down after 15 minutes of inactivity; room state disappears on restart, redeploy or spin-down. The first visit after idle may be slow. Guest profiles live in the local browser; optional Google accounts use Supabase cloud saves. Use play chips only. Room reconnection, public matchmaking and payment processing are not included. This is a private-room preview, not a real-money casino.
 
 ## Game rules implemented
 ### Texas Hold’em
@@ -65,6 +65,16 @@ Start with 300 cosmetic credits. Complete practice hands for 20 XP and 5 credits
 - `package.json` — commands (no dependencies)
 
 ## Testing
-`npm test` runs all three suites. Engine simulations test chip conservation, termination, hand evaluation, hidden cards, side-pot refunds and blackjack accounting. The server integration test verifies room creation/join, host permissions, private card masking and a synchronized Doubt reveal. The client wiring test executes four complete local hands and checks profile/cosmetic operations.
+`npm test` runs all four suites. Engine simulations test chip conservation, termination, hand evaluation, hidden cards, side-pot refunds and blackjack accounting. The server integration test verifies room creation/join, host permissions, private card masking and a synchronized Doubt reveal. The client wiring test executes four complete local hands and checks profile/cosmetic operations.
 
 A real Chromium rendering check could not run in the build environment because the installed launcher points to a missing browser executable. The interface has therefore been code/smoke tested but not screenshot-verified. No sound or music is included. The AI opponents are heuristic, not professional poker solvers.
+
+
+
+## Google sign-in and cloud saves (v0.6.0)
+
+Use **Profile / Sign in** in the lobby. Guests can continue normally; their existing browser profile remains separate, never overwritten by a cloud account. A new Google account starts with a fresh cloud profile, and returning accounts load their previous progress. We do not import editable local XP/RP/credits into the server-validated profile. Google accounts are keyed by a hash of the stable Google subject, not an email address. WorD and CheM progress are not merged.
+
+Server-only environment variables: `GOOGLE_CLIENT_ID` (web client with the CasinO URL as an authorized JavaScript origin), `SUPABASE_URL`, `SUPABASE_SECRET_KEY` (or legacy `SUPABASE_SERVICE_ROLE_KEY`), and a random `SESSION_SECRET` of at least 32 characters. Do not expose secret values to browsers or commit them. Run the included `database.sql` only if the private `casino_state` table and row 1 do not already exist. The server uses a revision-checked write and never gives a browser direct database access. This singleton JSON storage is intended for the current small preview, not a large public deployment. The game table itself lives in memory; only completed hands, cosmetics, display name and profile statistics persist across restarts.
+
+The account integration tests use generated test signing keys and a mocked database; a live Google sign-in must be verified by a user with an actual account.
