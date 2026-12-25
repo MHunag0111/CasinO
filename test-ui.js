@@ -24,6 +24,36 @@ for(let mode of ['holdem','blackjack','draw','doubt']){
  click({page:'lobby'});assert.equal(node('#modal').hidden,false);node('#yesModal').onclick();assert.ok(html().includes('Choose a table'));
 }
 let p=JSON.parse(data.get('casino-profile-v050'));assert.equal(p.hands,4);assert.equal(Object.keys(p.played).length,4);assert.ok(p.ach.includes('all'));
+// Deterministic equation builder: replay the actual clickable number and operator controls.
+const originalMake=E.make, originalBot=E.botAction;
+E.botAction=g=>g.mode==='equation'&&['bet1','bet2'].includes(g.phase)?{type:E.legal(g).check?'check':'call'}:originalBot(g);
+let eqGame;
+E.make=(...args)=>{eqGame=originalMake(...args);return eqGame};
+click({start:'equation'});
+let steps=0;
+while(!html().includes('class="result"')){
+ assert.ok(++steps<100,'Equation UI terminates');
+ if(active('replace')){click({act:'replace',op:eqGame.players[0].ops.find(o=>o==='+'||o==='−')});continue}
+ if(eqGame.actor===0&&eqGame.phase==='build'){
+  const b=E.equation.solve(eqGame.players[0]);
+  assert.ok(html().includes('Build your equation'));
+  if(!b.low){click({act:'pass'});continue}
+  click({eqChoice:'swing'});
+  for(const k of ['low','high']){
+   click({eqEdit:k});
+   for(const t of b[k].tokens){if(t.root)click({eqRoot:'1'});click(t.kind==='n'?{eqNumber:String(t.i)}:{eqOp:String(t.i)})}
+  }
+  assert.ok(active('declare'),'Valid Swing becomes submittable');
+  click({act:'declare'});continue
+ }
+ let act=['check','call','fold'].find(active);
+ if(act)click({act});else assert.ok(tick(),'Equation bot timer expected');
+}
+assert.equal(eqGame.players.reduce((n,p)=>n+p.stack,0),60);
+click({page:'lobby'});node('#yesModal').onclick();
+p=JSON.parse(data.get('casino-profile-v050'));assert.equal(p.hands,5);assert.ok(p.ach.includes('all5'));
+E.make=originalMake;E.botAction=originalBot;
+console.log('Equation builder integration passed: number/operator clicks, root selection, Swing submission and five-game achievement.');
 click({page:'collection'});assert.ok(html().includes('Table themes'));click({item:'ivory'});p=JSON.parse(data.get('casino-profile-v050'));assert.equal(p.back,'ivory');
 click({page:'profile'});node('#nameInput').value='Matthew';click({click:'saveName'});assert.ok(html().includes('Matthew'));console.log('Client wiring smoke test passed: four complete hands, draw selection, profile, achievements, collection and exit modal.');
 

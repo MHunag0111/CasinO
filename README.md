@@ -1,3 +1,9 @@
+## v0.7.0 — Equation Showdown
+- Adds the user's AxioM-inspired fifth table to guest practice, Google-authenticated cloud practice and private rooms. Four number cards, required square roots, multiplication replacements, two betting rounds, secret Low/High/Swing declarations, standard arithmetic precedence and split-pot settlement. Starting stack is 20 fictional chips per seat; next hand remains available while all seats can ante.
+- Number and operator buttons build separate equations, show live validated values and support undo/clear. Opponent private number and expression remain hidden until reveal. The server validates card and operator identities and calculates results itself.
+- Adds compact action icons, including a chip symbol for monetary-style fictional-chip actions, and a fifth-game achievement without changing the existing four-game achievement.
+- Existing CasinO table format is retained; AxioM's optional timers, difficulty, tournament formats and expanded seat counts are not included.
+
 # CasinO v0.5.0 — Card Club
 The third studio game. A dependency-free browser card club with original emerald/gold visuals and four playable card-game modes. **All chips and cosmetic credits are fictional, have no cash value, and cannot be purchased, redeemed, or exchanged for real money.**
 

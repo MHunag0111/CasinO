@@ -100,3 +100,41 @@
 .current-crest-info h2{overflow-wrap:anywhere}
 @media(max-width:1050px){.profile-overview{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:760px){.stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Equation Showdown and compact, consistent action symbols */
+.game-art.equation{background:radial-gradient(ellipse at 70% 20%,#866a3a66,transparent 60%),linear-gradient(135deg,#242f49,#0c1726 75%);}
+.game-art.equation .mini-card{color:#45366c;background:linear-gradient(135deg,#faf0d5,#c7b6df)}
+.game-art.equation .mini-card:nth-child(2){color:#674b17;background:linear-gradient(135deg,#fff4c4,#c69d42)}
+.action-icon{display:inline-flex;vertical-align:middle;align-items:center;justify-content:center;flex:none;width:17px;height:17px;font:800 16px/1 system-ui;margin-right:6px;opacity:.95}
+.ai-chip{border:2px dashed currentColor;border-radius:50%;box-shadow:inset 0 0 0 1px currentColor;font-size:9px;width:19px;height:19px;color:inherit}
+.ai-fold{transform:rotate(-18deg);font-size:24px}.ai-challenge{border:1.5px solid currentColor;border-radius:50%;font-size:12px}.ai-stand{font-size:14px}
+.seat-status .action-icon{margin-right:4px;width:14px;height:14px;font-size:12px}
+.seat-status .ai-chip{font-size:8px}
+.equation-table .seat{min-width:0}.equation-table .table-top{align-items:flex-start}
+.equation-card{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:Georgia,serif;border:1px solid #fff7da8a}
+.eq-black{background:linear-gradient(135deg,#414753,#131824)!important;color:#f2f0e6!important}
+.eq-bronze{background:linear-gradient(135deg,#ebba90,#ac6335)!important;color:#3b1d0d!important}
+.eq-silver{background:linear-gradient(135deg,#f4f7fb,#a7b7ca)!important;color:#26394c!important}
+.eq-gold{background:linear-gradient(135deg,#fff0b0,#c69d43)!important;color:#553b0f!important}
+.eq-card-number{font-size:32px;font-weight:800;line-height:1}
+.eq-card-mark,.eq-card-foot{position:absolute;font:700 7px/1 system-ui;letter-spacing:.4px;top:5px}.eq-card-foot{top:auto;bottom:5px}
+.cards.small .eq-card-number{font-size:21px}.cards.small .eq-card-mark{font-size:5px;letter-spacing:0;top:4px}.cards.small .eq-card-foot{font-size:6px}
+.eq-ops{display:flex;justify-content:center;gap:5px;margin:5px 0}
+.eq-ops span{min-width:22px;border-radius:5px;border:1px solid #c4ae7855;background:#182a22;padding:2px 5px;color:#f6dfac;font-size:13px;font-weight:600}
+.eq-ops .eq-root{background:#654a27}
+.eq-targets{display:flex;align-items:center;justify-content:center;gap:18px;color:#c9b477}
+.eq-targets>div{display:grid;gap:2px;text-align:center;min-width:80px;padding:8px 17px;border:1px solid #bca66c66;border-radius:9px;background:#111c1855}
+.eq-targets small{font-size:10px;letter-spacing:2px}.eq-targets strong{font:700 35px Georgia;color:#f5d995}
+.eq-builder{display:grid;gap:10px;width:100%;}.eq-builder p{margin:0;color:var(--muted);font-size:13px}
+.eq-declare-tabs,.eq-palette,.eq-numbers,.eq-operators{display:flex;flex-wrap:wrap;gap:7px}
+.eq-declare-tabs .btn{flex:1}.eq-palette{justify-content:center;gap:12px}
+.eq-expression{display:grid;grid-template-columns:56px minmax(0,1fr) auto;align-items:center;gap:8px;text-align:left;padding:12px;background:#111d19;border:1px solid #ffffff20;border-radius:8px;color:#e5e8de;cursor:pointer}
+.eq-expression.editing{border-color:#ae9257;box-shadow:0 0 0 1px #ae925755}.eq-expression span{font-size:10px;color:#c8ae76;letter-spacing:1px}
+.eq-expression strong{font-size:17px;overflow-wrap:anywhere}.eq-expression b{color:#e7c97d}
+.eq-token,.eq-op{width:49px;height:49px;border-radius:8px;border:1px solid #ffffff35;font:700 23px Georgia;cursor:pointer;transition:transform .16s,opacity .16s,box-shadow .16s}
+.eq-op{background:#2e483b;color:#f0dfb1}.eq-op.root-active{outline:2px solid #e6c16f;background:#69512b}.eq-op small{font:700 10px system-ui}
+.eq-token:not(:disabled):hover,.eq-op:not(:disabled):hover{transform:translateY(-3px);box-shadow:0 5px 12px #0006}.eq-token:disabled,.eq-op:disabled{opacity:.28;cursor:not-allowed}
+.eq-revealed{font-size:11px;line-height:1.5;color:#d6cec0;max-width:240px;overflow-wrap:anywhere}.eq-winner{color:#fbe19a;font-weight:700}
+@media(max-width:540px){.eq-token,.eq-op{width:38px;height:40px;font-size:20px}.eq-expression{grid-template-columns:42px minmax(0,1fr) auto;padding:9px;gap:5px}.eq-expression strong{font-size:14px}.eq-card-number{font-size:25px}.eq-card-mark{font-size:5px}.eq-targets{gap:8px}.eq-targets>div{min-width:68px}}
+@media(min-width:1250px){.game-grid{grid-template-columns:repeat(5,minmax(0,1fr))}.game-art.equation .mini-card{font-size:21px}}
+@media(min-width:761px) and (max-width:1249px){.game-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}

@@ -1,5 +1,5 @@
 /* CasinO v0.5.0 — dependency-free game rules. All chips are fictional. */
-(function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory();else root.CasinO=factory();})(typeof globalThis!=='undefined'?globalThis:this,function(){
+(function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory(require("./equation"));else root.CasinO=factory(root.CasinoEquation);})(typeof globalThis!=='undefined'?globalThis:this,function(Q){
 'use strict';
 const SUITS=['S','H','D','C'], NAMES=['You','Nova','Vesper'];
 const rnd=n=>Math.floor(Math.random()*n);
@@ -22,15 +22,16 @@ function log(g,t){g.logs.push(t);if(g.logs.length>36)g.logs.shift();}
 function around(g,start,pred){for(let k=1;k<=g.players.length;k++){let i=(start+k+g.players.length)%g.players.length;if(pred(g.players[i],i))return i}return -1}
 function take(g,i,n){let p=g.players[i];n=Math.max(0,Math.min(p.stack,n));p.stack-=n;p.street+=n;p.total+=n;g.pot+=n;return n}
 function make(mode,names=NAMES,bots=[false,true,true]){
- if(!['holdem','draw','doubt','blackjack'].includes(mode))throw Error('Invalid game');
+ if(!['holdem','draw','doubt','blackjack','equation'].includes(mode))throw Error('Invalid game');
  let g={mode,players:players(mode==='blackjack'?[names[0]]:names,bots),round:0,dealer:-1,actor:-1,phase:'',pot:0,current:0,board:[],logs:[],result:null,seq:0};
- start(g);return g;
+ if(mode==='equation')g.players.forEach(p=>p.stack=20);start(g);return g;
 }
 function resetPlayers(g){g.players.forEach(p=>Object.assign(p,{hand:[],fold:false,street:0,total:0,last:'',drawn:null}));}
 function start(g){
  if(g.round&&g.phase!=='settled')throw Error('Finish the current hand first.');
- if(g.players.some(p=>p.stack<(g.mode==='blackjack'?10:g.mode==='doubt'?6:5)))throw Error('A stack is too low. Open a new table.');
+ if(g.players.some(p=>p.stack<(g.mode==='blackjack'?10:g.mode==='doubt'?6:g.mode==='equation'?1:5)))throw Error('A stack is too low. Open a new table.');
  g.round++;g.seq++;g.dealer=(g.dealer+1)%g.players.length;g.pot=0;g.board=[];g.result=null;g.current=0;g.logs=[];g.pending=[];g.raiseCount=0;resetPlayers(g);g.deck=g.mode==='doubt'?doubtDeck():deck();
+ if(g.mode==='equation'){Q.start(g);return;}
  if(g.mode==='blackjack'){g.phase='wager';g.actor=0;g.dealerHand=[];g.hands=[];g.activeHand=0;log(g,'Choose your hand wager.');return;}
  if(g.mode==='doubt'){g.phase='claim';g.claim=null;g.history=[];for(let i=0;i<g.players.length;i++){take(g,i,5);g.players[i].hand=g.deck.splice(0,5)}g.actor=around(g,g.dealer,()=>true);log(g,'Each seat contributes 5 chips. Make a claim or challenge.');return;}
  const draw=g.mode==='draw';g.phase=draw?'first':'preflop';const count=draw?5:2;
@@ -108,11 +109,11 @@ function bjAction(g,i,a){const p=g.players[0],l=bjLegal(g);
  else if(a.type==='split'&&l.split){p.stack-=h.bet;g.pot+=h.bet;let c=h.cards.pop(),aces=c.r===14;g.hands.push({cards:[c,g.deck.pop()],bet:h.bet,done:aces,splitAces:aces});h.cards.push(g.deck.pop());h.splitAces=aces;if(aces){h.done=true;finishBJ(g)}else {g.hands.forEach(x=>{if(bjValue(x.cards).total===21)x.done=true});if(g.hands.every(x=>x.done))finishBJ(g);else g.activeHand=g.hands.findIndex(x=>!x.done)}}
  else throw Error('Action unavailable.');
 }
-function legal(g){if(g.phase==='settled')return {next:g.players.every(p=>p.stack>=(g.mode==='blackjack'?10:g.mode==='doubt'?6:5))};return g.mode==='blackjack'?bjLegal(g):g.mode==='doubt'?doubtLegal(g):pokerLegal(g);}
-function act(g,i,a){if(g.phase==='settled'||i!==g.actor)throw Error('Not your turn.');if(!a||typeof a.type!=='string')throw Error('Invalid action.');if(g.mode==='blackjack')bjAction(g,i,a);else if(g.mode==='doubt')doubtAction(g,i,a);else pokerAction(g,i,a);g.seq++;}
+function legal(g){if(g.mode==='equation')return Q.legal(g);if(g.phase==='settled')return {next:g.players.every(p=>p.stack>=(g.mode==='blackjack'?10:g.mode==='doubt'?6:g.mode==='equation'?1:5))};return g.mode==='blackjack'?bjLegal(g):g.mode==='doubt'?doubtLegal(g):pokerLegal(g);}
+function act(g,i,a){if(g.phase==='settled'||i!==g.actor)throw Error('Not your turn.');if(!a||typeof a.type!=='string')throw Error('Invalid action.');if(g.mode==='equation')Q.act(g,i,a);else if(g.mode==='blackjack')bjAction(g,i,a);else if(g.mode==='doubt')doubtAction(g,i,a);else pokerAction(g,i,a);g.seq++;}
 function choose(n,k){if(k<0||k>n)return 0;k=Math.min(k,n-k);let t=1;for(let i=1;i<=k;i++)t=t*(n-k+i)/i;return t}
 function tail(N,K,n,k){if(k<=0)return 1;let p=0;for(let x=k;x<=Math.min(n,K);x++)p+=choose(K,x)*choose(N-K,n-x)/choose(N,n);return Math.min(1,p)}
-function botAction(g){
+function botAction(g){if(g.mode==='equation')return Q.botAction(g);
  let i=g.actor,p=g.players[i],l=legal(g),rand=Math.random();
  if(g.mode==='doubt'){let count=s=>p.hand.filter(c=>c.s===s||c.s==='W').length,n=5*(g.players.length-1);let estimate=(s,k)=>tail(45,20-count(s),n,k-count(s));if(g.claim&&l.challenge){let prob=estimate(g.claim.suit,g.claim.count);if(!l.claim||prob<(0.28+rand*.24))return {type:'challenge'}}
   let options=SUITS.map(s=>({s,p:estimate(s,l.min)})).sort((a,b)=>b.p-a.p);let suit=rand<.12?options[rnd(options.length)].s:options[0].s;let countBid=l.min;if(l.min<l.max&&estimate(suit,l.min+1)>.72&&rand<.40)countBid++;
@@ -124,6 +125,6 @@ function botAction(g){
  if(g.mode==='holdem'&&g.board.length===0){let [a,b]=p.hand;strength=a.r===b.r?.57+(a.r-2)/35:(a.r+b.r)/43+(a.s===b.s?.065:0)+(Math.abs(a.r-b.r)<=2?.035:0);}
  if(rand<.12&&l.raise)return {type:'raise'};if(l.raise&&strength>.43&&rand<Math.min(.8,strength))return {type:'raise'};if(l.check)return {type:'check'};if(l.call){let threshold=.17+Math.min(.35,l.call/(g.pot+l.call));return {type:strength+rand*.25>threshold?'call':'fold'}}return {type:'fold'};
 }
-function view(g,seat){let v=clone(g);delete v.deck;v.players.forEach((p,i)=>{if(i!==seat&&!(g.phase==='settled'&&g.result?.show&&!p.fold))p.hand=p.hand.map(()=>null)});if(g.mode==='blackjack'&&g.phase==='playing')v.dealerHand=v.dealerHand.map((c,i)=>i?null:c);v.legal=g.actor===seat||g.phase==='settled'?legal(g):{};return v}
-return {make,start,act,legal,botAction,view,best,score5,cmp,bjValue,tail,deck,doubtDeck,SUITS,rankNames};
+function view(g,seat){if(g.mode==='equation')return Q.view(g,seat);let v=clone(g);delete v.deck;v.players.forEach((p,i)=>{if(i!==seat&&!(g.phase==='settled'&&g.result?.show&&!p.fold))p.hand=p.hand.map(()=>null)});if(g.mode==='blackjack'&&g.phase==='playing')v.dealerHand=v.dealerHand.map((c,i)=>i?null:c);v.legal=g.actor===seat||g.phase==='settled'?legal(g):{};return v}
+return {equation:Q,make,start,act,legal,botAction,view,best,score5,cmp,bjValue,tail,deck,doubtDeck,SUITS,rankNames};
 });
