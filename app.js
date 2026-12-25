@@ -55,7 +55,7 @@ function current(){return online?roomState?.game:game?E.view(game,seat):null}
 let motionState=null;
 function tableMotion(g){
  if(page!=='game'||!g){motionState=null;return}
- const root=main.querySelector('.table');if(!root)return;
+ const root=main.querySelector?.('.table');if(!root)return;
  const key=(online?online.code:sessionId)+':'+g.round+':'+g.mode;
  const nodes=[...root.querySelectorAll('.playing-card')];
  const values=nodes.map(n=>n.getAttribute('aria-label')||'');
