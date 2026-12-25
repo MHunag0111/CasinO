@@ -3,7 +3,7 @@
 const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs'),E=require('./engine.js');
 const nodes=new Map(),events={},jobs=new Map(),data=new Map();let j=0;
 function node(q){if(!nodes.has(q))nodes.set(q,{innerHTML:'',textContent:'',hidden:false,value:'',dataset:{},classList:{add(){},remove(){},toggle(){}},style:{setProperty(){}}});return nodes.get(q);}
-const env={window:{CasinO:E,CasinoCrests:require('./crests.js')},document:{querySelector:node,querySelectorAll:()=>[],documentElement:{style:{setProperty(){}}},addEventListener:(type,cb)=>events[type]=cb},location:{protocol:'file:'},localStorage:{getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)},setTimeout:(f,ms)=>{let id=++j;jobs.set(id,{f,ms});return id},clearTimeout:id=>jobs.delete(id),setInterval:()=>0,clearInterval(){},Math,Date,console,navigator:{}};
+const env={window:{CasinO:E,CasinoCrests:require('./crests.js'),CasinoEconomy:require('./economy.js')},document:{querySelector:node,querySelectorAll:()=>[],documentElement:{style:{setProperty(){}}},addEventListener:(type,cb)=>events[type]=cb},location:{protocol:'file:'},localStorage:{getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)},setTimeout:(f,ms)=>{let id=++j;jobs.set(id,{f,ms});return id},clearTimeout:id=>jobs.delete(id),setInterval:()=>0,clearInterval(){},Math,Date,console,navigator:{}};
 vm.createContext(env);vm.runInContext(fs.readFileSync(__dirname+'/app.js','utf8'),env);
 const html=()=>node('#main').innerHTML;
 const click=(d)=>events.click({target:{closest:()=>({dataset:d,disabled:false})},preventDefault(){}});
@@ -54,7 +54,13 @@ click({page:'lobby'});node('#yesModal').onclick();
 p=JSON.parse(data.get('casino-profile-v050'));assert.equal(p.hands,5);assert.ok(p.ach.includes('all5'));
 E.make=originalMake;E.botAction=originalBot;
 console.log('Equation builder integration passed: number/operator clicks, root selection, Swing submission and five-game achievement.');
-click({page:'collection'});assert.ok(html().includes('Table themes'));click({item:'ivory'});p=JSON.parse(data.get('casino-profile-v050'));assert.equal(p.back,'ivory');
+click({page:'collection'});assert.ok(html().includes('Table themes'));assert.ok(html().includes('80'));
+click({page:'shop'});assert.ok(html().includes('Daily deals'));assert.ok(html().includes('Weekly exclusives'));
+click({buy:'ivory',offer:'standard'});assert.equal(node('#modal').hidden,false);node('#yesModal').onclick();p=JSON.parse(data.get('casino-profile-v050'));assert.equal(p.back,'ivory');
+click({page:'daily'});assert.ok(html().includes('Seven-claim calendar'));click({daily:'1'});p=JSON.parse(data.get('casino-profile-v050'));assert.equal(p.daily.cycle,1);let afterDaily=p.credits;click({daily:'1'});assert.equal(JSON.parse(data.get('casino-profile-v050')).credits,afterDaily);
+click({page:'cases'});assert.ok(html().includes('Club Case'));assert.ok(p.boxes.club>=1);click({openCase:'club',count:'1'});p=JSON.parse(data.get('casino-profile-v050'));assert.equal(p.reveals.length,1);
+click({page:'collection'});click({collectionFilter:'chip'});assert.ok(html().includes('Gold Standard'));
+
 click({page:'profile'});node('#nameInput').value='Matthew';click({click:'saveName'});assert.ok(html().includes('Matthew'));console.log('Client wiring smoke test passed: four complete hands, draw selection, profile, achievements, collection and exit modal.');
 
 

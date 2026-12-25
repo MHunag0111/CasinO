@@ -1,5 +1,5 @@
 'use strict';
-const crypto=require('node:crypto'), E=require('./engine'), A=require('./account'), P=require('./progression');
+const crypto=require('node:crypto'), E=require('./engine'), A=require('./account'), P=require('./progression'), C=require('./economy');
 const games=new Map(), locks=new Set(), TTL=6*60*60*1000;
 function fail(message,status=400){const e=new Error(message);e.status=status;throw e}
 function schedule(r){r.botAt=r.game.phase!=='settled'&&r.game.players[r.game.actor]?.bot?Date.now()+1500+Math.random()*900:0}
@@ -12,6 +12,10 @@ async function run(key,op,d){
   const row=await A.load(key);if(!row)fail('Account session expired. Sign in again.',401);
   let r=games.get(key),profile=row.profile;
   if(op==='club-equip')return {profile:await A.update(key,p=>P.equip(p,d.id))};
+  if(op==='club-buy')return {profile:await A.update(key,p=>{P.buy(p,d.id,d.offer);P.equip(p,d.id)})};
+  if(op==='club-daily'){let reward;const profile=await A.update(key,p=>{reward=C.claimDaily(p)});return {profile,reward}}
+  if(op==='club-mission'){let reward;const profile=await A.update(key,p=>{reward=C.claimMission(p,d.id)});return {profile,reward}}
+  if(op==='club-open'){let rewards;const profile=await A.update(key,p=>{rewards=C.open(p,d.id,d.count,()=>crypto.randomInt(0,1000000)/1000000)});return {profile,rewards}}
   if(op==='club-name'){if(typeof d.name!=='string'||!d.name.trim())fail('Enter a display name');return {profile:await A.update(key,p=>p.name=d.name.trim().slice(0,18))}}
   if(op==='club-start'){
    if(!['holdem','blackjack','draw','doubt','equation'].includes(d.mode))fail('Invalid game.');

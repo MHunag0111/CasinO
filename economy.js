@@ -1,0 +1,68 @@
+/* CasinO cosmetic catalog and shared economy. Earned credits only; no cash value. */
+(function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory();else root.CasinoEconomy=factory()})(typeof globalThis!=='undefined'?globalThis:this,function(){
+'use strict';
+const ITEMS=[{id:'classic',type:'felt',name:'Club Emerald',price:0,art:'#174431',felt:'#184132',felt2:'#0e261c'},{id:'ruby',type:'felt',name:'Ruby Salon',price:160,art:'#6c2e32',felt:'#632e32',felt2:'#2a1519'},{id:'midnight',type:'felt',name:'Midnight Blue',price:220,art:'#263d65',felt:'#29415e',felt2:'#152339'},{id:'green',type:'back',name:'Founders',price:0,art:'#264e3b'},{id:'ivory',type:'back',name:'Ivory Crest',price:100,art:'#6a5b3e'},{id:'violet',type:'back',name:'Amethyst',price:180,art:'#52365c'},{"id":"obsidian","type":"felt","name":"Obsidian Lounge","price":350,"art":"#252631","felt":"#252631","felt2":"#15151c"},{"id":"royalblue","type":"felt","name":"Royal Sapphire","price":450,"art":"#203d79","felt":"#203d79","felt2":"#101d39"},{"id":"goldfelt","type":"felt","name":"Golden Palace","price":600,"art":"#75602b","felt":"#75602b","felt2":"#34270e"},{"id":"amethystfelt","type":"felt","name":"Amethyst Hall","price":500,"art":"#59316e","felt":"#59316e","felt2":"#241333"},{"id":"crimsonback","type":"back","name":"Crimson Ace","price":260,"art":"#872f42"},{"id":"goldback","type":"back","name":"Imperial Gold","price":500,"art":"#a77c32"},{"id":"iceback","type":"back","name":"Glacial Diamond","price":380,"art":"#477c99"},{"id":"onyxback","type":"back","name":"Black Crown","price":650,"art":"#22242b"}];
+const TYPES={felt:'Table themes',back:'Card backs',chip:'Chip designs',frame:'Profile frames',theme:'Lobby themes',victory:'Victory effects'};
+const RARITY=['Classic','Rare','Epic','Legendary','Mythic'];
+const pattern=['lattice','rays','diamond','waves','ornate','stars'];
+const themes=[
+ ['verdigris','Verdigris','#286859','#102c28','Rare','lattice'],
+ ['sangria','Velvet Rouge','#8c2b46','#361927','Rare','ornate'],
+ ['ocean','Abyssal Blue','#235a8d','#12233e','Rare','waves'],
+ ['plum','Midnight Orchid','#70528d','#28203d','Epic','stars'],
+ ['copper','Copper Royale','#ae7047','#43281d','Epic','rays'],
+ ['frost','Glacier Crown','#5597a7','#1b3c4a','Epic','diamond'],
+ ['nebula','Nebula Night','#6446b1','#201435','Legendary','stars'],
+ ['imperial','Imperial Sun','#b88b34','#392b15','Legendary','ornate'],
+ ['obsidianlux','Obsidian Royale','#42495f','#171922','Legendary','diamond'],
+ ['aurora','Aurora Diamond','#3d9c86','#292353','Mythic','waves'],
+ ['eclipse','Velvet Eclipse','#ae3955','#21173c','Mythic','rays'],
+ ['celestial','Celestial Palace','#8c80c9','#242646','Mythic','stars']
+];
+const defaults={felt:'classic',back:'green',chip:'chip-classic',frame:'frame-classic',theme:'theme-classic',victory:'victory-classic'};
+const baseArt={chip:['Gold Standard','#b68b43','#49351a','◆'],frame:['Club Crest','#bba16d','#19352a','♠'],theme:['Club House','#17372a','#101714','♣'],victory:['Classic Shine','#c8a065','#3b2e1d','✦']};
+for(const it of ITEMS){Object.assign(it,{rarity:it.price===0?'Classic':it.price>=500?'Legendary':it.price>=260?'Epic':'Rare',source:'shop',pattern:'lattice',symbol:it.type==='back'?'◇':'♣',secondary:it.felt2||'#17231b'})}
+for(const [type,row] of Object.entries(baseArt)){let [name,art,secondary,symbol]=row;ITEMS.push({id:defaults[type],type,name,art,secondary,symbol,rarity:'Classic',price:0,source:'shop',pattern:'ornate'})}
+const typeSuffix={felt:'Felt',back:'Deck',chip:'Chips',frame:'Frame',theme:'Lounge',victory:'Burst'};
+const symbol={felt:'♣',back:'♠',chip:'C',frame:'♛',theme:'◆',victory:'✦'};
+for(let i=0;i<themes.length;i++){const [id,name,art,secondary,rarity,pat]=themes[i];for(const [n,type] of Object.keys(TYPES).entries()){
+ // Five full cosmetic families, with distinctive trims and rarities.
+ if((i+n)%5===4&&type!=='felt'&&type!=='back')continue;
+ const source=i>=9?((i+n)%2===0?'weekly':'box'):i>=6&&(i+n)%3===0?'box':'shop';
+ const price={Rare:180,Epic:340,Legendary:620,Mythic:980}[rarity]+n*20;
+ ITEMS.push({id:type+'-'+id,type,name:name+' '+typeSuffix[type],art,secondary,symbol:symbol[type],rarity,source,pattern:pat,price,...(type==='felt'?{felt:art,felt2:secondary}:{})})
+}}
+const item=id=>ITEMS.find(i=>i.id===id);
+const DAY=86400000, OFFSET=8*3600000, day=now=>Math.floor((now+OFFSET)/DAY), week=now=>Math.floor((day(now)+3)/7);
+const today=(now=Date.now())=>day(now);
+function ensure(p){p.owned=Array.isArray(p.owned)?p.owned:[];for(const [type,id] of Object.entries(defaults)){if(!p.owned.includes(id))p.owned.push(id);if(!item(p[type])||item(p[type]).type!==type||!p.owned.includes(p[type]))p[type]=id}
+ p.boxes={club:0,royal:0,imperial:0,...p.boxes};p.daily=p.daily&&typeof p.daily==='object'?p.daily:{last:-1,cycle:0};p.daily.last=Number.isInteger(p.daily.last)?p.daily.last:-1;p.daily.cycle=Number.isInteger(p.daily.cycle)?Math.max(0,Math.min(6,p.daily.cycle)):0;
+ p.missions=p.missions&&typeof p.missions==='object'?p.missions:{day:-1,hands:0,wins:0,modes:[],claimed:[]};p.reveals=Array.isArray(p.reveals)?p.reveals:[];return p}
+function dailyState(p,now=Date.now()){ensure(p);if(p.missions.day!==day(now))p.missions={day:day(now),hands:0,wins:0,modes:[],claimed:[]};return p.missions}
+function hash(x){let h=2166136261;for(let c of String(x)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
+function deals(now=Date.now()){let d=day(now);return ITEMS.filter(i=>i.price>0&&i.source==='shop').sort((a,b)=>hash(d+':'+a.id)-hash(d+':'+b.id)||a.id.localeCompare(b.id)).slice(0,4).map((i,n)=>({id:i.id,price:Math.ceil(i.price*(.65+n*.08)),discount:Math.round((1-Math.ceil(i.price*(.65+n*.08))/i.price)*100)}))}
+function weekly(now=Date.now()){let w=week(now);return ITEMS.filter(i=>i.source==='weekly').sort((a,b)=>hash(w+':'+a.id)-hash(w+':'+b.id)||a.id.localeCompare(b.id)).slice(0,3)}
+function buy(p,id,offer='standard',now=Date.now()){ensure(p);const i=item(id);if(!i)throw Error('Unknown cosmetic.');if(p.owned.includes(id))return;
+ let cost=i.price;
+ if(offer==='deal'){const d=deals(now).find(x=>x.id===id);if(!d)throw Error('This deal has expired. Refresh the shop.');cost=d.price}
+ else if(offer==='weekly'){if(!weekly(now).some(x=>x.id===id))throw Error('This exclusive is not in the current rotation.')}
+ else if(offer!=='standard'||i.source!=='shop')throw Error('This cosmetic must be earned or unlocked during its rotation.');
+ if(!Number.isSafeInteger(cost)||cost<0||p.credits<cost)throw Error('Not enough earned credits.');p.credits-=cost;p.owned.push(id)}
+function equip(p,id){ensure(p);let i=item(id);if(!i)throw Error('Unknown cosmetic.');if(!p.owned.includes(id))throw Error('Unlock this cosmetic first.');p[i.type]=id}
+const LOGIN=[{credits:20},{credits:30},{box:'club'},{credits:40},{credits:50},{box:'club'},{box:'royal',credits:75}];
+function claimDaily(p,now=Date.now()){ensure(p);if(p.daily.last>=day(now))throw Error('Today’s reward has already been claimed.');let r=LOGIN[p.daily.cycle];p.daily.last=day(now);p.daily.cycle=(p.daily.cycle+1)%LOGIN.length;grant(p,r);return r}
+const MISSIONS=[{id:'hands',title:'Table regular',desc:'Complete 3 practice hands',goal:3,progress:m=>m.hands,reward:{credits:25}},{id:'win',title:'Win a hand',desc:'Finish 1 practice hand ahead',goal:1,progress:m=>m.wins,reward:{credits:20}},{id:'modes',title:'Club tour',desc:'Complete hands in 2 different games',goal:2,progress:m=>m.modes.length,reward:{box:'club'}}];
+function grant(p,r){if(r.credits)p.credits+=r.credits;if(r.box)p.boxes[r.box]+=(r.count||1)}
+function claimMission(p,id,now=Date.now()){let m=dailyState(p,now),task=MISSIONS.find(x=>x.id===id);if(!task||task.progress(m)<task.goal||m.claimed.includes(id))throw Error('Mission reward not available.');m.claimed.push(id);grant(p,task.reward);return task.reward}
+function onHand(p,mode,net,now=Date.now()){let m=dailyState(p,now);m.hands++;if(net>0)m.wins++;if(!m.modes.includes(mode))m.modes.push(mode);if(p.hands%5===0)p.boxes.club++;if(p.hands%25===0)p.boxes.royal++;if(p.hands%100===0)p.boxes.imperial++}
+const BOXES={
+ club:{name:'Club Case',desc:'Earned every 5 completed practice hands, through missions and login rewards.',weights:{Rare:70,Epic:25,Legendary:5},fallback:80,art:'#b99154',secondary:'#3b2b19'},
+ royal:{name:'Royal Case',desc:'Earned every 25 completed hands and on the seventh login claim.',weights:{Rare:20,Epic:60,Legendary:20},fallback:160,art:'#9c7ce5',secondary:'#37214e'},
+ imperial:{name:'Imperial Case',desc:'Earned every 100 completed practice hands.',weights:{Epic:45,Legendary:40,Mythic:15},fallback:300,art:'#e6ba70',secondary:'#55321d'}
+};
+function pool(p,rarity){return ITEMS.filter(i=>i.source!=='weekly'&&i.price>0&&i.rarity===rarity&&!p.owned.includes(i.id))}
+function boxOdds(p,id){ensure(p);let b=Object.hasOwn(BOXES,id)?BOXES[id]:null;if(!b)return [];let eligible=Object.entries(b.weights).filter(([r])=>pool(p,r).length);let sum=eligible.reduce((s,[,w])=>s+w,0);return sum?eligible.map(([rarity,w])=>({rarity,percent:w/sum*100})):[]}
+function open(p,id,count=1,random=Math.random,now=Date.now()){ensure(p);let b=Object.hasOwn(BOXES,id)?BOXES[id]:null;if(!b||!Number.isInteger(count)||count<1||count>5||p.boxes[id]<count)throw Error('Not enough cases.');let results=[];for(let j=0;j<count;j++){p.boxes[id]--;let odds=boxOdds(p,id),r;if(!odds.length){p.credits+=b.fallback;r={credits:b.fallback}}else{let x=random()*100,rarity=odds.at(-1).rarity;for(let o of odds){x-=o.percent;if(x<0){rarity=o.rarity;break}}let list=pool(p,rarity),i=list[Math.min(list.length-1,Math.floor(random()*list.length))];p.owned.push(i.id);r={item:i.id,rarity:i.rarity}}results.push(r);p.reveals.unshift({...r,box:id,at:now})}p.reveals=p.reveals.slice(0,30);return results}
+function snapshot(p,now=Date.now()){ensure(p);dailyState(p,now);return {day:day(now),deals:deals(now),weekly:weekly(now).map(i=>i.id)}}
+return {ITEMS,TYPES,RARITY,defaults,item,ensure,day,today,week,deals,weekly,buy,equip,LOGIN,claimDaily,MISSIONS,claimMission,dailyState,onHand,BOXES,boxOdds,open,snapshot};
+});

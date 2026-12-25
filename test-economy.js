@@ -1,0 +1,24 @@
+'use strict';
+const assert=require('node:assert/strict'),C=require('./economy'),P=require('./progression');
+assert.equal(C.ITEMS.length,80);
+assert.equal(new Set(C.ITEMS.map(i=>i.id)).size,C.ITEMS.length);
+const week0=Date.UTC(2026,11,20,16),d0=Date.UTC(2026,11,25,12);
+let p=P.fresh('Test');
+assert.equal(p.owned.length,6);
+let old=C.ensure({owned:['classic','green','ivory'],felt:'classic',back:'ivory',credits:777,xp:100,rp:12,hands:1,wins:0,played:{},ach:[]});
+assert.equal(old.back,'ivory');assert.equal(old.credits,777);assert.equal(old.rp,12);
+assert.equal(C.week(week0-1)+1,C.week(week0));
+assert.deepEqual(C.deals(d0),C.deals(d0+500));
+assert.equal(C.deals(d0).length,4);assert.equal(C.weekly(d0).length,3);
+for(let deal of C.deals(d0)){const i=C.item(deal.id);assert.ok(deal.price<i.price&&deal.price>=0&&i.source==='shop')}
+let d=C.deals(d0)[0];p.credits=5000;C.buy(p,d.id,'deal',d0);assert.equal(p.credits,5000-d.price);C.buy(p,d.id,'deal',d0);assert.equal(p.credits,5000-d.price);C.equip(p,d.id);assert.equal(p[C.item(d.id).type],d.id);
+assert.throws(()=>C.buy(p,C.ITEMS.find(i=>i.source==='box').id,'standard',d0));assert.throws(()=>C.buy(p,C.ITEMS.find(i=>i.source==='weekly').id,'standard',d0));assert.throws(()=>C.equip(p,'not-real'));
+for(let i=0;i<7;i++){let r=C.claimDaily(p,d0+i*2*86400000);assert.deepEqual(r,C.LOGIN[i]);assert.throws(()=>C.claimDaily(p,d0+i*2*86400000))}
+assert.equal(p.daily.cycle,0);assert.equal(p.boxes.club,2);assert.equal(p.boxes.royal,1);
+p=P.fresh();for(let i=0;i<100;i++)P.reward(p,i%2?'draw':'holdem',i%2?1:-1);assert.equal(p.boxes.club,20);assert.equal(p.boxes.royal,4);assert.equal(p.boxes.imperial,1);
+let mission=C.dailyState(p);assert.equal(mission.hands,100);assert.equal(mission.wins,50);assert.equal(mission.modes.length,2);
+C.claimMission(p,'hands');assert.throws(()=>C.claimMission(p,'hands'));C.claimMission(p,'modes');assert.equal(p.boxes.club,21);
+const results=C.open(p,'club',5,()=>.01);assert.equal(results.length,5);assert.equal(new Set(results.map(x=>x.item)).size,5);assert.equal(p.boxes.club,16);assert.equal(p.reveals.length,5);
+assert.throws(()=>C.open(p,'__proto__',1));assert.throws(()=>C.open(p,'club',6));assert.throws(()=>C.open(p,'club',-1));
+p.owned=C.ITEMS.map(i=>i.id);const c=p.credits;assert.deepEqual(C.open(p,'club',1,()=>.5),[{credits:80}]);assert.equal(p.credits,c+80);
+console.log('Economy rules passed: 80 distinct designs, legacy migration, daily/weekly rotation, non-consecutive login, daily missions, case grants, no duplicate rewards, fixed fallback and validation.');

@@ -1,4 +1,4 @@
-/* Private rooms for CasinO v0.7.0 — local or single-instance hosted preview. */
+/* Private rooms for CasinO v0.8.0 — local or single-instance hosted preview. */
 'use strict';
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),E=require('./engine.js');
 const limits=new Map(), A=require('./account'), Club=require('./club');
@@ -13,7 +13,7 @@ function rate(req,route){
  if(!entry||entry.until<=now){if(limits.size>=20000&&!limits.has(key))fail('Server busy. Try again shortly.',429);entry={count:0,until:now+60000};limits.set(key,entry)}
  if(++entry.count>cap)fail('Too many requests. Please wait a minute.',429);
 }
-const staticFiles={'/':'index.html','/index.html':'index.html','/style.css':'style.css','/app.js':'app.js','/engine.js':'engine.js','/crests.js':'crests.js','/equation.js':'equation.js'};
+const staticFiles={'/':'index.html','/index.html':'index.html','/style.css':'style.css','/app.js':'app.js','/engine.js':'engine.js','/crests.js':'crests.js','/equation.js':'equation.js','/economy.js':'economy.js'};
 const mime={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8'};
 function freshCode(){let c;do{c=Array.from({length:6},()=>codes[crypto.randomInt(codes.length)]).join('')}while(rooms.has(c));return c}
 function name(v){if(typeof v!=='string'||!v.trim())return 'Player';return v.trim().slice(0,18);}
@@ -27,7 +27,7 @@ const cleanup=setInterval(()=>{for(let [k,r] of rooms)if(Date.now()-r.touched>TT
 const sweep=setInterval(()=>{for(const [k,v] of limits)if(v.until<=Date.now())limits.delete(k)},60000);sweep.unref();
 const server=http.createServer(async(req,res)=>{try{
  const url=new URL(req.url,'http://localhost');const route=url.pathname;
- if((req.method==='GET'||req.method==='HEAD')&&route==='/healthz')return send(res,200,{ok:true,version:'0.7.0'});
+ if((req.method==='GET'||req.method==='HEAD')&&route==='/healthz')return send(res,200,{ok:true,version:'0.8.0'});
  if(route.startsWith('/api/')){rate(req,route);const origin=req.headers.origin;if(req.headers['sec-fetch-site']==='cross-site')fail('Cross-site API request rejected.',403);if(origin){let h;try{h=new URL(origin).host}catch{fail('Invalid origin.',403)}if(h!==req.headers.host)fail('Cross-origin API request rejected.',403)}}
  if(req.method==='GET'&&Object.hasOwn(staticFiles,route)){let f=path.join(__dirname,staticFiles[route]);res.writeHead(200,{'Content-Type':mime[path.extname(f)],'Cache-Control':'no-store',...securityHeaders});return res.end(fs.readFileSync(f))}
  if(!route.startsWith('/api/')||req.method!=='POST')return send(res,404,{error:'Not found'});
@@ -35,11 +35,13 @@ const server=http.createServer(async(req,res)=>{try{
  let d=await body(req),op=route.slice(5);
  if(op==='account-config'){
   if(!A.enabled)return send(res,200,{enabled:false,profile:null});
-  await A.ready();let key=A.session(req),row=key?await A.load(key):null;
-  return send(res,200,{enabled:true,clientId:A.clientId,nonce:row?'':A.challenge(res),profile:row?.profile||null});
+  let info=await A.publicInfo(),key=A.session(req),row=key?await A.load(key):null;
+  return send(res,200,{enabled:true,clientId:A.clientId,nonce:row?'':A.challenge(res),profile:row?.profile||null,admin:!!row&&A.isAdmin(req),announcements:info.announcements});
  }
- if(op==='account-login'){const identity=await A.verify(req,d.credential),row=await A.getOrCreate(identity);A.login(res,identity.key);return send(res,200,{profile:row.profile})}
+ if(op==='account-login'){const identity=await A.verify(req,d.credential),row=await A.getOrCreate(identity);A.login(res,identity.key,identity.adminTag);return send(res,200,{profile:row.profile,admin:!!identity.adminTag})}
  if(op==='account-logout'){A.logout(res);return send(res,200,{ok:true})}
+ if(op.startsWith('social-')){const key=A.session(req);if(!key)fail('Sign in to continue.',401);return send(res,200,await A.socialCommand(key,op,d))}
+ if(op.startsWith('admin-')){if(!A.isAdmin(req))fail('Administrator access required.',403);return send(res,200,await A.adminCommand(op,d))}
  if(op.startsWith('club-')){const key=A.session(req);if(!key)fail('Sign in to continue.',401);return send(res,200,await Club.run(key,op,d))}
 
  if(op==='create'){if(!['holdem','draw','doubt','equation'].includes(d.mode))fail('Choose a multiplayer game.');if(rooms.size>=MAX_ROOMS)fail('Room capacity reached.',503);let code=freshCode(),token=crypto.randomBytes(24).toString('hex'),r={code,mode:d.mode,members:[{name:name(d.name),token}],touched:Date.now(),game:null,timer:null};rooms.set(code,r);return send(res,201,{code,token,seat:0,state:state(r,0)})}
@@ -53,6 +55,6 @@ const server=http.createServer(async(req,res)=>{try{
  fail('Unknown action.',404);
  }catch(e){if(!res.headersSent)send(res,e.status||400,{error:e.message||'Request failed'});else res.end()}});
 server.requestTimeout=15000;server.headersTimeout=10000;server.keepAliveTimeout=5000;
-const port=Number(process.env.PORT||8080),host=process.env.HOST||'0.0.0.0';server.listen(port,host,()=>console.log('CasinO v0.7.0 · http://localhost:'+server.address().port+' (private rooms, play chips only)'));
+const port=Number(process.env.PORT||8080),host=process.env.HOST||'0.0.0.0';server.listen(port,host,()=>console.log('CasinO v0.8.0 · http://localhost:'+server.address().port+' (private rooms, play chips only)'));
 module.exports=server;
 

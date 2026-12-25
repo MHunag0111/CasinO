@@ -1,11 +1,11 @@
 {
   "name": "casino-card-club",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "private": true,
   "description": "Fictional-chip multiplayer card club",
   "scripts": {
     "start": "node server.js",
-    "test": "node test.js && node test-equation.js && node test-server.js && node test-ui.js && node test-account.js"
+    "test": "node test.js && node test-equation.js && node test-economy.js && node test-server.js && node test-ui.js && node test-account.js"
   },
   "engines": {
     "node": ">=18"

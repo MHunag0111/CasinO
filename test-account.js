@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict'),crypto=require('node:crypto');
-Object.assign(process.env,{GOOGLE_CLIENT_ID:'test-client.apps.googleusercontent.com',SUPABASE_SECRET_KEY:'sb_secret_test-not-real',SUPABASE_URL:'https://test.supabase.co',SESSION_SECRET:crypto.randomBytes(32).toString('hex'),PORT:'0',HOST:'127.0.0.1',NODE_ENV:'test'});
+Object.assign(process.env,{GOOGLE_CLIENT_ID:'test-client.apps.googleusercontent.com',SUPABASE_SECRET_KEY:'sb_secret_test-not-real',SUPABASE_URL:'https://test.supabase.co',SESSION_SECRET:crypto.randomBytes(32).toString('hex'),PORT:'0',HOST:'127.0.0.1',NODE_ENV:'test',CASINO_ADMIN_EMAILS:'owner@example.test'});
 let row={revision:0,profiles:{}}, simulateConflict=true;
 const {publicKey,privateKey}=crypto.generateKeyPairSync('rsa',{modulusLength:2048}),jwk={...publicKey.export({format:'jwk'}),kid:'test-key'};
 const realFetch=global.fetch;
@@ -36,10 +36,41 @@ function jwt(nonce,sub='person-A',extra={}){const enc=o=>Buffer.from(JSON.string
  if(d.game.phase!=='settled'){r=await req('club-action',{seq:d.game.seq,action:{type:'stand'}},cookie);assert.equal(r.status,200);d=r.data}
  assert.equal(d.game.phase,'settled');assert.equal(d.profile.hands,1);assert.ok(d.profile.xp<=30);
  const xp=d.profile.xp;d=(await req('club-state',{},cookie)).data;assert.equal(d.profile.xp,xp);assert.equal(d.profile.hands,1);
- r=await req('club-equip',{id:'ivory',price:0},cookie);assert.equal(r.status,200);assert.equal(r.data.profile.back,'ivory');assert.ok(r.data.profile.credits<300);
+ r=await req('club-buy',{id:'ivory',price:0,offer:'standard'},cookie);assert.equal(r.status,200);assert.equal(r.data.profile.back,'ivory');assert.ok(r.data.profile.credits<300);
  assert.equal((await req('club-equip',{id:'not-real'},cookie)).status,400);
+ assert.equal((await req('club-equip',{id:'chip-verdigris'},cookie)).status,400);
+ let loginReward=await req('club-daily',{},cookie);assert.equal(loginReward.status,200);assert.equal(loginReward.data.profile.daily.cycle,1);assert.equal((await req('club-daily',{},cookie)).status,400);
+ assert.equal((await req('club-open',{id:'club',count:1},cookie)).status,400);
+ assert.equal((await req('admin-state',{},cookie)).status,403);
+
  const cfgB=await req('account-config');let b=await req('account-login',{credential:jwt(cfgB.data.nonce,'person-B')},cfgB.cookies[0].split(';')[0]);assert.equal(b.data.profile.hands,0);assert.equal(b.data.profile.back,'green');
- assert.equal(Object.keys(row.profiles).length,2);assert.equal((await req('account-config',{},cookie)).data.profile.xp,xp);
+ assert.equal(Object.keys(row.profiles).length,2);
+ // A signed Google email must also be verified and on the allowlist.
+ let adminCfg=await req('account-config'),adminNonceCookie=adminCfg.cookies[0].split(';')[0];
+ let forged=await req('account-login',{credential:jwt(adminCfg.data.nonce,'owner',{email:'owner@example.test',email_verified:false})},adminNonceCookie);
+ let noAdminCookie=forged.cookies.find(c=>c.startsWith('casino_account=')).split(';')[0];assert.equal(forged.data.admin,false);assert.equal((await req('admin-state',{},noAdminCookie)).status,403);
+ adminCfg=await req('account-config');let authorized=await req('account-login',{credential:jwt(adminCfg.data.nonce,'owner',{email:'owner@example.test',email_verified:true})},adminCfg.cookies[0].split(';')[0]);
+ assert.equal(authorized.data.admin,true);let adminCookie=authorized.cookies.filter(c=>/^casino_(account|admin)=/.test(c)).map(c=>c.split(';')[0]).join('; ');
+ let adminState=await req('admin-state',{},adminCookie);assert.equal(adminState.status,200);assert.equal(adminState.data.players.length,3);
+ assert.equal((await req('admin-state',{},cookie+'; '+authorized.cookies.find(c=>c.startsWith('casino_admin=')).split(';')[0])).status,403);
+ let target=Object.keys(row.profiles).find(k=>row.profiles[k].hands===1);assert.ok(target);
+ assert.equal((await req('admin-grant',{id:target,kind:'box',item:'club',amount:2},adminCookie)).status,200);
+ let opened=await req('club-open',{id:'club',count:2},cookie);assert.equal(opened.status,200);assert.equal(opened.data.rewards.length,2);assert.equal(opened.data.profile.boxes.club,0);assert.equal(opened.data.profile.reveals.length,2);
+ let news=await req('admin-announce',{title:'New collection',message:'Test announcement'},adminCookie);assert.equal(news.status,200);assert.equal(news.data.announcements.length,1);assert.equal((await req('account-config',{},cookie)).data.announcements[0].title,'New collection');
+ assert.equal((await req('admin-unpublish',{id:news.data.announcements[0].id},adminCookie)).status,200);
+assert.equal((await req('account-config',{},cookie)).data.profile.xp,xp);
+ // Friend codes and mutual permission: nothing appears until acceptance.
+ const bCookie=b.cookies.find(c=>c.startsWith('casino_account=')).split(';')[0];
+ const socialA=await req('social-state',{},cookie),socialB=await req('social-state',{},bCookie);
+ assert.equal(socialA.status,200);assert.match(socialA.data.code,/^[A-F0-9]{10}$/);assert.notEqual(socialA.data.code,socialB.data.code);
+ assert.equal((await req('social-state')).status,401);assert.equal((await req('social-request',{code:socialA.data.code},cookie)).status,400);
+ let requested=await req('social-request',{code:socialB.data.code},cookie);assert.equal(requested.status,200);assert.equal(requested.data.friends.length,0);assert.equal(requested.data.outgoing.length,1);
+ let incoming=await req('social-state',{},bCookie);assert.equal(incoming.data.incoming.length,1);
+ let accepted=await req('social-accept',{id:incoming.data.incoming[0].id},bCookie);assert.equal(accepted.status,200);assert.equal(accepted.data.friends.length,1);assert.equal((await req('social-state',{},cookie)).data.friends.length,1);
+ let board=await req('social-visibility',{visible:true},cookie);assert.equal(board.data.leaderboard.length,1);assert.equal(board.data.leaderboard[0].self,true);assert.ok(!Object.hasOwn(board.data.leaderboard[0],'id'));
+ let otherBoard=await req('social-state',{},bCookie);assert.equal(otherBoard.data.leaderboard[0].self,false);assert.equal((await req('social-visibility',{visible:false},cookie)).data.leaderboard.length,0);
+ assert.equal((await req('social-remove',{id:accepted.data.friends[0].id},bCookie)).status,200);assert.equal((await req('social-state',{},cookie)).data.friends.length,0);
+ console.log('Admin and social integration passed: verified allowlist, privilege isolation, grants, announcements, mutual friends and opt-in leaderboard.');
  let cfgAgain=await req('account-config');let loginAgain=await req('account-login',{credential:jwt(cfgAgain.data.nonce)},cfgAgain.cookies[0].split(';')[0]);assert.equal(loginAgain.data.profile.xp,xp);assert.equal(loginAgain.data.profile.back,'ivory');
  assert.match((await req('account-logout',{},cookie)).cookies[0],/Max-Age=0/);
  console.log('Google account integration passed: signed credential, audience/nonce/expiry/signature rejection, cookie tamper rejection, CAS conflict, separate profiles, server-authoritative rewards, reload and equipment persistence.');
