@@ -1,0 +1,70 @@
+# CasinO v0.5.0 — Card Club
+The third studio game. A dependency-free browser card club with original emerald/gold visuals and four playable card-game modes. **All chips and cosmetic credits are fictional, have no cash value, and cannot be purchased, redeemed, or exchanged for real money.**
+
+## Quick start
+- Open `index.html` after extracting the ZIP. Offline practice works without an internet connection, build step, external fonts, or assets.
+- The separately delivered self-contained HTML also runs practice directly; it has identical client/engine logic but no room server.
+- On a modern browser, profile, cosmetics, achievements and practice progression are stored in local storage (browser-specific; private/file modes can restrict persistence). No account is needed.
+
+## Private rooms (local or hosted)
+1. Install Node.js 18 or later if needed.
+2. In the extracted directory, run `node server.js` (or `npm start`).
+3. Open **http://localhost:8080**. On another device on the same trusted Wi-Fi/network, open `http://<host LAN IP>:8080`. Allow the local server through your firewall if necessary.
+4. Choose Private rooms, Create private room, or enter a friend's six-character room code. Host starts the match and advances settled hands. Empty seats are filled by AI; tables have three seats.
+5. Stop the server with Ctrl+C. Set PORT to override 8080, or HOST=127.0.0.1 to restrict access to this computer.
+
+The room server is authoritative: each player receives their own cards and the public board, not other private cards until showdown/reveal. It uses opaque per-seat tokens. Rooms are stored in RAM, expire after six hours of inactivity, and do not survive server restarts. This single-instance preview can be hosted on Render for private-code play with friends. It adds basic origin validation, rate limiting and security headers, but is not a production-scale security-reviewed service. There is no sign-in, reconnect flow, global leaderboard, account sync, or public matchmaking; a disconnected player can stall a hand. Practice progression is local and rooms are unranked. The Blackjack mode is single-player.
+
+## Render deployment
+1. Create a separate GitHub repository named CasinO; upload the contents of this directory (not the ZIP itself). Commit to main.
+2. In Render, choose **New > Blueprint** and connect the repository. The included render.yaml defines one Free Node web service, a tested build command, health endpoint and automatic deployments on main commits. Choose a unique service name if needed. Review the plan before approving; no paid resources are specified.
+3. Alternative manual configuration: Web Service, Runtime Node, main branch, Build Command `npm test`, Start Command `npm start`, Health Check Path `/healthz`, Free instance, Auto-Deploy On Commit. Render provides PORT and the server listens on 0.0.0.0.
+4. Wait for the live URL. Open it on two devices, create a private room, join via room code, and finish one hand. Verify /healthz returns ok:true.
+5. Subsequent commits to the linked main branch automatically deploy. Keep the service single-instance because room state is in memory.
+
+Free service instances can spin down after 15 minutes of inactivity; room state disappears on restart, redeploy or spin-down. The first visit after idle may be slow. Profile progression still lives in the local browser. Use test accounts and play chips only. No authentication, reconnection, database, cross-device account sync, public matchmaking, or payment processing is included. This is a private-room preview, not a real-money casino.
+
+## Game rules implemented
+### Texas Hold’em
+- Three seats, 500 fictional chips each. Small/big blind 5/10. Two hole cards and five community cards.
+- Fixed limit: 10-chip bet/raise increments preflop and flop, 20 on turn/river, max three raises each betting round.
+- Check, call, bet/raise, fold; partial-stack all-in calls, side-pot handling and split pots.
+- Standard five-card hand strength, including ace-low straights and kicker comparisons. No unrestricted no-limit raise sizes.
+
+### Blackjack
+- One player vs dealer, 500 table chips, wagers of 10, 20, 50 or 100 (subject to stack).
+- Dealer stands on all 17s. Natural blackjack pays 3:2; even-money wins, pushes, busts.
+- Hit, stand, double on two cards, split once on matching ranks. Split aces receive one card each. No insurance, surrender or re-splits.
+
+### Draw Five
+- Three seats, 5-chip ante, betting rounds of 10 and 20 chips.
+- After the first round, select zero to five cards to exchange. Other players see how many were drawn, not which cards.
+- Standard poker showdown and pot settlement.
+
+### Doubt
+- An original house variant of suit-count bluffing, not a recreation of any TV show's production or specific card art.
+- 50-card deck: ten each of spades, hearts, diamonds, clubs and wilds. Each of three seats starts with five hidden cards; 5-chip ante.
+- Make a claim of at least N cards of a suit among **all** hands. Wilds count toward the declared suit. Each accepted claim must be replaced by a strictly greater count, in any suit.
+- Choose stake 1–50, bounded by claimant and next player's available chips. A new claim returns the previous stake. A challenge matches the previous claim's stake.
+- Reveal: if the count is at least N, claimant wins; otherwise challenger wins. The victor receives the ante pot and both contested stakes.
+- The AI uses hypergeometric probabilities from its own cards, not opponent hands.
+- There are no slot-purchase, elimination or TV-show-specific mechanics.
+
+## Progression & cosmetics
+Start with 300 cosmetic credits. Complete practice hands for 20 XP and 5 credits. A positive chip result gives an additional 10 XP, 5 credits and 12 RP; a negative result loses 5 RP (minimum 0); pushes give no RP. Level thresholds are 100 XP. Rank thresholds: Bronze 0, Silver 100, Gold 300, Platinum 650, Diamond 1100, Royal 1800. Six achievements. Three table themes and three card backs; two are free and four can be unlocked with cosmetic credits. Table chips reset to 500 when opening a new table; they are separate from cosmetic credits.
+
+## Files
+- `index.html` — app shell
+- `style.css` — responsive visual design and card animations
+- `app.js` — UI, bots, profile and private-room client
+- `engine.js` — shared rules and card evaluator
+- `server.js` — local private-room server
+- `test.js` — deterministic checks and randomized engine simulations
+- `test-server.js` — real HTTP integration test
+- `test-ui.js` — DOM-independent client wiring smoke test
+- `package.json` — commands (no dependencies)
+
+## Testing
+`npm test` runs all three suites. Engine simulations test chip conservation, termination, hand evaluation, hidden cards, side-pot refunds and blackjack accounting. The server integration test verifies room creation/join, host permissions, private card masking and a synchronized Doubt reveal. The client wiring test executes four complete local hands and checks profile/cosmetic operations.
+
+A real Chromium rendering check could not run in the build environment because the installed launcher points to a missing browser executable. The interface has therefore been code/smoke tested but not screenshot-verified. No sound or music is included. The AI opponents are heuristic, not professional poker solvers.
