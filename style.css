@@ -27,3 +27,21 @@
   #toast { transition: opacity .25s ease,translate .25s ease; translate: 0 8px; }
   #toast.show { translate: 0 0; }
 }
+
+
+.table { position: relative; perspective: 1000px; }
+.club-thinking { display:inline-flex; gap:3px; align-items:center; margin-left:6px; }
+.club-thinking i { width:5px; height:5px; border-radius:50%; background:currentColor; opacity:.7; }
+.club-flying-chip { position:absolute; z-index:15; pointer-events:none; width:25px; height:25px; display:grid; place-items:center; border:3px dashed #f3d78c; border-radius:50%; background:#927039; color:#fff0bd; font:bold 12px Georgia; box-shadow:0 3px 8px #0006; }
+@media (prefers-reduced-motion:no-preference) {
+ @keyframes club-deal { from { opacity:0; transform:translate(-20px,-24px) rotate(-9deg) scale(.85); } to { opacity:1; transform:none; } }
+ @keyframes club-flip { 0% { transform:rotateY(90deg); opacity:.3; } 100% { transform:rotateY(0); opacity:1; } }
+ @keyframes club-chip-flight { 0% { transform:translate(-50%,-50%) scale(.8); opacity:0; } 15% { opacity:1; } 85% { opacity:1; } 100% { transform:translate(calc(var(--dx) - 50%),calc(var(--dy) - 50%)) rotate(180deg) scale(.6); opacity:0; } }
+ .club-flying-chip { animation:club-chip-flight .48s cubic-bezier(.25,.65,.3,1) both; }
+ @keyframes club-pot-glow { 0%,100% { scale:1; } 50% { scale:1.1; filter:drop-shadow(0 0 9px #e6c67588); } }
+ .club-pot-pulse { animation:club-pot-glow .45s .25s ease both; }
+ @keyframes club-think { 0%,80%,100% { transform:translateY(0); opacity:.35; } 40% { transform:translateY(-4px); opacity:1; } }
+ .club-thinking i { animation:club-think 1s infinite; }
+ .club-thinking i:nth-child(2) { animation-delay:.15s; }
+ .club-thinking i:nth-child(3) { animation-delay:.3s; }
+}
