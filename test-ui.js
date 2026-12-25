@@ -8,7 +8,7 @@ vm.createContext(env);vm.runInContext(fs.readFileSync(__dirname+'/app.js','utf8'
 const html=()=>node('#main').innerHTML;
 const click=(d)=>events.click({target:{closest:()=>({dataset:d,disabled:false})},preventDefault(){}});
 const active=(type)=>[...html().matchAll(/<button\b[^>]*>/g)].find(m=>m[0].includes('data-act="'+type+'"')&&!m[0].includes('disabled'));
-const tick=()=>{let entry=[...jobs].find(([_,job])=>job.ms<1500);if(!entry)return false;jobs.delete(entry[0]);entry[1].f();return true}
+const tick=()=>{let entry=[...jobs].find(([_,job])=>job.ms>=1500&&job.ms<2400);if(!entry)return false;jobs.delete(entry[0]);entry[1].f();return true}
 assert.ok(html().includes('The table is yours.'));
 for(let mode of ['holdem','blackjack','draw','doubt']){
  click({start:mode});assert.ok(html().includes('class="table"'));
