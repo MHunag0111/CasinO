@@ -1,3 +1,6 @@
+## v0.8.1 — Rank numbering
+- Standard divisions now progress I → II → III → IV. All 94 stages retain their existing RP thresholds, crest tier, and achievement requirements; only division names change.
+
 ## v0.8.0 — Club Market
 - 80 cosmetics across six working categories: table themes, card backs, chip designs, profile frames, lobby themes and victory effects. Existing item IDs and equipped designs are preserved; four new default items are added automatically.
 - Earned-credit shop, four discounted daily offers and three rotating weekly exclusives. Rotations use midnight UTC+8 (weekly reset Monday). Cases and exclusives are clearly marked in the catalog.

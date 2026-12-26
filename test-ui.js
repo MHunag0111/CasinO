@@ -67,3 +67,8 @@ click({page:'profile'});node('#nameInput').value='Matthew';click({click:'saveNam
 assert.equal((html().match(/data-rank-preview=/g)||[]).length,95);assert.ok(html().includes('Eternal Ascendant'));click({rankPreview:'93'});assert.equal(node('#modal').hidden,false);assert.ok(node('#modal-content').innerHTML.includes('Omega'));node('#closeRankPreview').onclick();assert.equal(node('#modal').hidden,true);console.log('All 94 rank crests, featured rank and enlarged preview verified.');
 
 const crestArt=require('./crests.js');const illustrations=Array.from({length:94},(_,i)=>crestArt.render(i,'test'));assert.equal(new Set(illustrations).size,94);assert.equal(crestArt.themes.length,25);for(let i=0;i<94;i++){assert.ok(illustrations[i].includes('data-crest-index=\"'+i+'\"'));assert.ok(illustrations[i].includes('viewBox=\"0 0 112 128\"'))}
+
+// Rank labels, crest marks and RP order must match after the division rename.
+for(const [i,label,rp] of [[0,"I",0],[1,"II",100],[2,"III",205],[3,"IV",315]]){assert.ok(html().includes('aria-label="Bronze '+label+', '+rp+' RP'));assert.ok(illustrations[i].includes('>'+label+'</text>'))}
+assert.ok(html().includes('aria-label="Silver I, 430 RP'));
+console.log("Rank divisions verified from I through IV with unchanged RP thresholds.");

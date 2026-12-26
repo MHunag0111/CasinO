@@ -91,7 +91,7 @@ function emblem(type,m,l,d,enamel){switch(type){
 function render(index,scope='ladder'){
  if(!Number.isInteger(index)||index<0||index>93)return '';
  const t=index===93?24:index===92?23:Math.floor(index/4),division=index%4,theme=THEMES[t], [name,light,mid,dark,enamel,art,shape]=theme,id='crest-'+String(scope).replace(/[^a-z\d_-]/gi,'')+'-'+index;
- const m='url(#'+id+'-metal)',base='url(#'+id+'-base)',gloss='url(#'+id+'-gloss)',p=SHAPES[shape],rankMark=index===93?'Ω':index===92?'ASC':['IV','III','II','I'][division],count=index>=92?4:division+1;
+ const m='url(#'+id+'-metal)',base='url(#'+id+'-base)',gloss='url(#'+id+'-gloss)',p=SHAPES[shape],rankMark=index===93?'Ω':index===92?'ASC':['I','II','III','IV'][division],count=index>=92?4:division+1;
  const defs='<defs><linearGradient id="'+id+'-metal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="'+light+'"/><stop offset=".29" stop-color="'+mid+'"/><stop offset=".48" stop-color="'+light+'"/><stop offset=".72" stop-color="'+dark+'"/><stop offset="1" stop-color="'+mid+'"/></linearGradient><radialGradient id="'+id+'-base" cx=".42" cy=".3" r=".77"><stop stop-color="'+enamel+'"/><stop offset="1" stop-color="#11171c"/></radialGradient><linearGradient id="'+id+'-gloss" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="white" stop-opacity=".19"/><stop offset=".45" stop-color="white" stop-opacity=".02"/><stop offset=".55" stop-color="white" stop-opacity="0"/></linearGradient></defs>';
  let out=defs;
  // Progressively richer surrounds, with pinstripes and settings kept within the viewBox.
