@@ -242,3 +242,12 @@
 
 
 .family-picker{display:flex;align-items:center;gap:10px;margin:4px 0 14px;color:var(--muted);font-size:13px}.family-picker select{max-width:100%;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--fg)}
+
+.highlow-table .table-center{gap:18px}.highlow-pair{display:flex;align-items:center;justify-content:center;gap:22px}.highlow-pair>div{display:flex;flex-direction:column;align-items:center;gap:8px}.highlow-pair .playing-card{width:86px;height:121px}.highlow-arrow{font-size:28px;color:var(--gold)}.game-art.highlow{background:radial-gradient(ellipse at center,#395c4c,#15201c)}
+@media(prefers-reduced-motion:no-preference){
+ .playing-card.club-draw-reveal::after{animation:club-draw-cover 960ms steps(1,end) var(--card-motion-delay,0ms) both}
+ .playing-card.club-draw-reveal>*{animation:club-draw-face 960ms steps(1,end) var(--card-motion-delay,0ms) both}
+ @keyframes club-draw-flip{0%{opacity:0;transform:translate(-40px,-38px) rotate(-13deg) scale(.8)}30%{opacity:1;transform:translate(0,0) rotate(0) scale(1)}64.9%{transform:perspective(600px) rotateY(90deg)}65%{transform:perspective(600px) rotateY(-90deg)}100%{opacity:1;transform:perspective(600px) rotateY(0)}}
+ @keyframes club-draw-cover{0%{visibility:visible}65%,100%{visibility:hidden}}
+ @keyframes club-draw-face{0%{visibility:hidden}65%,100%{visibility:visible}}
+}
