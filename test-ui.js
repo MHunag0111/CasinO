@@ -4,7 +4,7 @@ const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('nod
 const nodes=new Map(),events={},jobs=new Map(),data=new Map();let j=0;
 function node(q){if(!nodes.has(q))nodes.set(q,{innerHTML:'',textContent:'',hidden:false,value:'',dataset:{},classList:{add(){},remove(){},toggle(){}},style:{setProperty(){}}});return nodes.get(q);}
 const env={window:{CasinO:E,CasinoCrests:require('./crests.js'),CasinoEconomy:require('./economy.js')},document:{querySelector:node,querySelectorAll:()=>[],documentElement:{style:{setProperty(){}}},addEventListener:(type,cb)=>events[type]=cb},location:{protocol:'file:'},localStorage:{getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)},setTimeout:(f,ms)=>{let id=++j;jobs.set(id,{f,ms});return id},clearTimeout:id=>jobs.delete(id),setInterval:()=>0,clearInterval(){},Math,Date,console,navigator:{}};
-vm.createContext(env);vm.runInContext(fs.readFileSync(__dirname+'/app.js','utf8'),env);
+vm.createContext(env);vm.runInContext(fs.readFileSync(__dirname+'/app.js','utf8').replace(/\}\)\(\);\s*$/,'globalThis.testAnimateCards=animateCards;})();'),env);
 const html=()=>node('#main').innerHTML;
 const click=(d)=>events.click({target:{closest:()=>({dataset:d,disabled:false})},preventDefault(){}});
 const active=(type)=>[...html().matchAll(/<button\b[^>]*>/g)].find(m=>m[0].includes('data-act="'+type+'"')&&!m[0].includes('disabled'));
@@ -78,3 +78,16 @@ for(const [i,label,rp] of [[0,"I",0],[1,"II",100],[2,"III",205],[3,"IV",315]]){a
 assert.ok(html().includes('aria-label="Silver I, 430 RP'));
 console.log("Rank divisions verified from I through IV with unchanged RP thresholds.");
 
+
+// Regression: changed cards are covered during the stagger and preserve their
+// original timeline across repeated renders, including an interrupted flip.
+const animationNode=()=>{const classes=new Set();return {classes,style:{setProperty(k,v){this[k]=v}},classList:{add:k=>classes.add(k),remove:k=>classes.delete(k),contains:k=>classes.has(k)},addEventListener(){}}};
+const animate=env.testAnimateCards;
+let first=[animationNode(),animationNode()],labels=['Hidden card','A spades'];
+let cardActive=animate(first,labels,null,1000,false);
+assert.ok(first[1].classes.has('club-reveal'));assert.equal(first[1].style['--card-motion-delay'],'45ms');
+let next=[animationNode(),animationNode()];cardActive=animate(next,labels,{values:labels,active:cardActive},1100,false);
+assert.ok(next[1].classes.has('club-reveal'));assert.equal(next[1].style['--card-motion-delay'],'-55ms');
+let done=[animationNode(),animationNode()];animate(done,labels,{values:labels,active:cardActive},1800,false);assert.equal(done[1].style.animation,'none');assert.ok(!done[1].classes.has('club-reveal'));
+let reduced=[animationNode(),animationNode()];animate(reduced,labels,null,1000,true);assert.ok(!reduced[1].classes.has('club-reveal'));
+const css=fs.readFileSync(__dirname+'/style.css','utf8');assert.ok(css.includes('z-index:5; border:3px double'));assert.ok(css.includes('animation:club-face 720ms steps(1,end) var(--card-motion-delay,0ms) both'));console.log('Card reveal cover, stagger, rerender continuity and reduced motion passed.');
