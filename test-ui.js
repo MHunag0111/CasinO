@@ -54,7 +54,12 @@ click({page:'lobby'});node('#yesModal').onclick();
 p=JSON.parse(data.get('casino-profile-v050'));assert.equal(p.hands,5);assert.ok(p.ach.includes('all5'));
 E.make=originalMake;E.botAction=originalBot;
 console.log('Equation builder integration passed: number/operator clicks, root selection, Swing submission and five-game achievement.');
-click({page:'collection'});assert.ok(html().includes('Table themes'));assert.ok(html().includes('80'));
+click({page:'collection'});assert.ok(html().includes('Table themes'));assert.ok(html().includes(' / 126'));assert.equal((html().match(/class="cosmetic-tile"/g)||[]).length,126);
+events.change({target:{id:'collectionFamily',value:'nebula'}});
+assert.equal((html().match(/class="cosmetic-tile"/g)||[]).length,6);
+assert.ok(html().includes('Nebula Night Burst'));
+click({collectionFilter:'chip'});assert.equal((html().match(/class="cosmetic-tile"/g)||[]).length,1);
+events.change({target:{id:'collectionFamily',value:'all'}});click({collectionFilter:'all'});assert.equal((html().match(/class="cosmetic-tile"/g)||[]).length,126);
 click({page:'shop'});assert.ok(html().includes('Daily deals'));assert.ok(html().includes('Weekly exclusives'));
 click({buy:'ivory',offer:'standard'});assert.equal(node('#modal').hidden,false);node('#yesModal').onclick();p=JSON.parse(data.get('casino-profile-v050'));assert.equal(p.back,'ivory');
 click({page:'daily'});assert.ok(html().includes('Seven-claim calendar'));click({daily:'1'});p=JSON.parse(data.get('casino-profile-v050'));assert.equal(p.daily.cycle,1);let afterDaily=p.credits;click({daily:'1'});assert.equal(JSON.parse(data.get('casino-profile-v050')).credits,afterDaily);
@@ -72,3 +77,4 @@ const crestArt=require('./crests.js');const illustrations=Array.from({length:94}
 for(const [i,label,rp] of [[0,"I",0],[1,"II",100],[2,"III",205],[3,"IV",315]]){assert.ok(html().includes('aria-label="Bronze '+label+', '+rp+' RP'));assert.ok(illustrations[i].includes('>'+label+'</text>'))}
 assert.ok(html().includes('aria-label="Silver I, 430 RP'));
 console.log("Rank divisions verified from I through IV with unchanged RP thresholds.");
+
