@@ -1,3 +1,6 @@
+## v0.8.2 — Complete cosmetic collections
+- 126 cosmetic designs across 21 themes, with all six cosmetic categories in every theme. 46 new designs; all existing IDs, ownership, equipped items, prices and sources are preserved. Added a theme filter to Collection. New designs use the existing earned-credit, weekly rotation and reward-case systems; no new currency or game mechanics.
+
 ## v0.8.1 — Rank numbering
 - Standard divisions now progress I → II → III → IV. All 94 stages retain their existing RP thresholds, crest tier, and achievement requirements; only division names change.
 
@@ -98,3 +101,4 @@ The account integration tests use generated test signing keys and a mocked datab
 ## Rank artwork (v0.6.1)
 
 Original casino-themed rank insignia: 25 visual families across all 94 stages, with division markers, individual motifs, an enlarged crest preview, and a responsive gallery. The previously duplicated final Eternal IV label is now Eternal Ascendant; its existing RP threshold and every other progression threshold remain unchanged.
+
