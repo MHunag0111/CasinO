@@ -26,12 +26,34 @@ for(const [type,row] of Object.entries(baseArt)){let [name,art,secondary,symbol]
 const typeSuffix={felt:'Felt',back:'Deck',chip:'Chips',frame:'Frame',theme:'Lounge',victory:'Burst'};
 const symbol={felt:'♣',back:'♠',chip:'C',frame:'♛',theme:'◆',victory:'✦'};
 for(let i=0;i<themes.length;i++){const [id,name,art,secondary,rarity,pat]=themes[i];for(const [n,type] of Object.keys(TYPES).entries()){
- // Five full cosmetic families, with distinctive trims and rarities.
- if((i+n)%5===4&&type!=='felt'&&type!=='back')continue;
+ // Each theme has one design for every cosmetic slot.
  const source=i>=9?((i+n)%2===0?'weekly':'box'):i>=6&&(i+n)%3===0?'box':'shop';
  const price={Rare:180,Epic:340,Legendary:620,Mythic:980}[rarity]+n*20;
- ITEMS.push({id:type+'-'+id,type,name:name+' '+typeSuffix[type],art,secondary,symbol:symbol[type],rarity,source,pattern:pat,price,...(type==='felt'?{felt:art,felt2:secondary}:{})})
+ ITEMS.push({id:type+'-'+id,type,family:id,name:name+' '+typeSuffix[type],art,secondary,symbol:symbol[type],rarity,source,pattern:pat,price,...(type==='felt'?{felt:art,felt2:secondary}:{})})
 }}
+// Preserve legacy IDs, art, prices and unlock sources. Associate their existing
+// designs with matching families and generate only the previously missing slots.
+const legacyFamilies=[
+ ['classic','Club Emerald','#174431','#0e261c','Classic','ornate',Object.values(defaults)],
+ ['ruby','Ruby Salon','#872f42','#2a1519','Rare','ornate',['ruby','crimsonback']],
+ ['midnight','Midnight Blue','#29415e','#152339','Rare','stars',['midnight']],
+ ['obsidian','Obsidian Lounge','#252631','#15151c','Epic','diamond',['obsidian','onyxback']],
+ ['royalblue','Royal Sapphire','#203d79','#101d39','Epic','rays',['royalblue']],
+ ['goldfelt','Golden Palace','#a77c32','#34270e','Legendary','ornate',['goldfelt','goldback']],
+ ['amethyst','Amethyst Hall','#59316e','#241333','Legendary','stars',['amethystfelt','violet']],
+ ['ivory','Ivory Crest','#a89a73','#3b3021','Rare','lattice',['ivory']],
+ ['glacial','Glacial Diamond','#477c99','#1b3c4a','Epic','diamond',['iceback']]
+];
+for(const [id,name,art,secondary,rarity,pat,existing] of legacyFamilies){
+ const members=ITEMS.filter(i=>existing.includes(i.id));
+ for(const it of members)it.family=id;
+ for(const [n,type] of Object.keys(TYPES).entries()){
+  if(members.some(i=>i.type===type))continue;
+  const price={Rare:180,Epic:340,Legendary:620,Mythic:980}[rarity]+n*20;
+  ITEMS.push({id:type+'-'+id,type,family:id,name:name+' '+typeSuffix[type],art,secondary,symbol:symbol[type],rarity,source:'shop',pattern:pat,price,...(type==='felt'?{felt:art,felt2:secondary}:{})});
+ }
+}
+const FAMILIES=Object.fromEntries([...legacyFamilies,...themes].map(([id,name])=>[id,name]));
 const item=id=>ITEMS.find(i=>i.id===id);
 const DAY=86400000, OFFSET=8*3600000, day=now=>Math.floor((now+OFFSET)/DAY), week=now=>Math.floor((day(now)+3)/7);
 const today=(now=Date.now())=>day(now);
@@ -64,5 +86,6 @@ function pool(p,rarity){return ITEMS.filter(i=>i.source!=='weekly'&&i.price>0&&i
 function boxOdds(p,id){ensure(p);let b=Object.hasOwn(BOXES,id)?BOXES[id]:null;if(!b)return [];let eligible=Object.entries(b.weights).filter(([r])=>pool(p,r).length);let sum=eligible.reduce((s,[,w])=>s+w,0);return sum?eligible.map(([rarity,w])=>({rarity,percent:w/sum*100})):[]}
 function open(p,id,count=1,random=Math.random,now=Date.now()){ensure(p);let b=Object.hasOwn(BOXES,id)?BOXES[id]:null;if(!b||!Number.isInteger(count)||count<1||count>5||p.boxes[id]<count)throw Error('Not enough cases.');let results=[];for(let j=0;j<count;j++){p.boxes[id]--;let odds=boxOdds(p,id),r;if(!odds.length){p.credits+=b.fallback;r={credits:b.fallback}}else{let x=random()*100,rarity=odds.at(-1).rarity;for(let o of odds){x-=o.percent;if(x<0){rarity=o.rarity;break}}let list=pool(p,rarity),i=list[Math.min(list.length-1,Math.floor(random()*list.length))];p.owned.push(i.id);r={item:i.id,rarity:i.rarity}}results.push(r);p.reveals.unshift({...r,box:id,at:now})}p.reveals=p.reveals.slice(0,30);return results}
 function snapshot(p,now=Date.now()){ensure(p);dailyState(p,now);return {day:day(now),deals:deals(now),weekly:weekly(now).map(i=>i.id)}}
-return {ITEMS,TYPES,RARITY,defaults,item,ensure,day,today,week,deals,weekly,buy,equip,LOGIN,claimDaily,MISSIONS,claimMission,dailyState,onHand,BOXES,boxOdds,open,snapshot};
+return {ITEMS,TYPES,FAMILIES,RARITY,defaults,item,ensure,day,today,week,deals,weekly,buy,equip,LOGIN,claimDaily,MISSIONS,claimMission,dailyState,onHand,BOXES,boxOdds,open,snapshot};
 });
+
