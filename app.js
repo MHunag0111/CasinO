@@ -118,6 +118,26 @@ function gamePage(g){let facts=[['Hand',g.round],['Mode',online?'Private room':c
 }
 function current(){return online?roomState?.game:club?club.game:game?E.view(game,seat):null}
 let motionState=null;
+// The table is rebuilt after actions and polls. Continue any in-progress flip
+// from its original timeline instead of briefly rendering an uncovered face.
+function animateCards(nodes,values,prev,now,reduce){
+ const active=[];
+ nodes.forEach((n,i)=>{
+  n.style.animation='none';n.classList.remove('club-reveal');
+  if(reduce||n.classList.contains('empty'))return;
+  const changed=prev?.values[i]!==values[i];
+  let motion=changed?{flip:values[i]!=='Hidden card',start:now+Math.min(i*45,270)}:prev?.active?.[i];
+  if(!motion)return;
+  const duration=motion.flip?720:380,delay=motion.start-now;
+  if(delay<=-duration)return;
+  active[i]=motion;
+  n.style.setProperty('--card-motion-delay',delay+'ms');
+  if(motion.flip)n.classList.add('club-reveal');
+  n.style.animation=(motion.flip?'club-flip':'club-deal')+' '+duration+'ms cubic-bezier(.2,.75,.25,1) '+delay+'ms both';
+  n.addEventListener('animationend',e=>{if(e.target===n&&e.animationName==='club-flip')n.classList.remove('club-reveal')});
+ });
+ return active;
+}
 function tableMotion(g){
  if(page!=='game'||!g){motionState=null;return}
  const root=main.querySelector?.('.table');if(!root)return;
@@ -128,10 +148,10 @@ function tableMotion(g){
  const amount=g.pot+(g.mode==='doubt'&&g.claim&&g.phase!=='settled'?g.claim.stake:0);
  const prev=motionState&&motionState.key===key?motionState:null;
  const reduce=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
- nodes.forEach((n,i)=>{n.style.animation='none';if(reduce||n.classList.contains('empty'))return;const before=prev?.values[i];if(before===values[i])return;const flip=values[i]!=='Hidden card';if(flip){n.classList.add('club-reveal');}n.style.animation=(flip?'club-flip .72s':'club-deal .38s')+' cubic-bezier(.2,.75,.25,1) '+Math.min(i*45,270)+'ms both'});
+ const active=animateCards(nodes,values,prev,Date.now(),reduce);
  if(!reduce&&prev&&amount>prev.amount){const pot=root.querySelector('.pot');const seats=[...root.querySelectorAll('.seat')];if(pot){const target=pot.getBoundingClientRect();const rr=root.getBoundingClientRect();const sources=seats.filter(el=>{const name=el.querySelector('.seat-name')?.textContent;return g.players.some((p,i)=>p.name===name&&p.stack<prev.stacks[i])});(sources.length?sources:[root.querySelector('.seat-stack')||root]).slice(0,3).forEach((el,j)=>{const a=el.getBoundingClientRect();const chip=document.createElement('span');chip.className='club-flying-chip';chip.textContent='C';chip.setAttribute('aria-hidden','true');chip.style.left=(a.left+a.width/2-rr.left)+'px';chip.style.top=(a.top+a.height/2-rr.top)+'px';chip.style.setProperty('--dx',(target.left+target.width/2-a.left-a.width/2)+'px');chip.style.setProperty('--dy',(target.top+target.height/2-a.top-a.height/2)+'px');chip.style.animationDelay=j*65+'ms';root.appendChild(chip);chip.addEventListener('animationend',()=>chip.remove(),{once:true})});pot.classList.add('club-pot-pulse')}}
  if(g.phase!=='settled'&&g.actor!==seat){const active=root.querySelector('.seat-card.active');if(active){const dots=document.createElement('span');dots.className='club-thinking';dots.setAttribute('aria-label','Thinking');dots.innerHTML='<i></i><i></i><i></i>';active.appendChild(dots)}}
- motionState={key,values,stacks,amount};
+ motionState={key,values,stacks,amount,active};
 }
 function render(){store();$('.crumb').textContent='Club / '+(page==='game'?MODES[mode].name:page==='room'?'Private room':({lobby:'Lobby',rooms:'Private rooms',profile:'Profile',collection:'Collection',shop:'Shop',cases:'Reward cases',daily:'Daily rewards',news:'Club news',admin:'Administration',social:'Friends & leaderboard',rules:'How to play'}[page]||page));document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active',n.dataset.page===page||page==='room'&&n.dataset.page==='rooms'));let g=current();main.innerHTML=page==='game'&&g?gamePage(g):page==='lobby'?lobby():page==='rooms'?rooms():page==='profile'?profilePage():page==='collection'?collection():page==='shop'?shop():page==='cases'?casesPage():page==='daily'?dailyPage():page==='news'?news():page==='admin'?adminPage():page==='social'?socialPage():page==='rules'?rules():page==='room'?roomLobby():lobby();tableMotion(g);if(page==='profile'&&!account&&accountConfig?.enabled)mountGoogle()}
 function record(g){if(online||g.phase!=='settled')return;let key=sessionId+':'+g.round;if(awardKey===key)return;awardKey=key;let net=g.result.net[seat]||0;profile.hands++;profile.played[mode]=(profile.played[mode]||0)+1;profile.xp+=20+(net>0?10:0);profile.credits+=5+(net>0?5:0);if(net>0){profile.wins++;profile.rp+=12;}else if(net<0)profile.rp=Math.max(0,profile.rp-5);C.onHand(profile,mode,net);let unlocked=ACH.filter(a=>!profile.ach.includes(a[0])&&a[2]&&a[3](profile));unlocked.forEach(a=>profile.ach.push(a[0]));store();if(unlocked.length)toast('Achievement unlocked: '+unlocked.map(a=>a[1]).join(', '))}
