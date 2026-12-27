@@ -88,6 +88,19 @@ let cardActive=animate(first,labels,null,1000,false);
 assert.ok(first[1].classes.has('club-reveal'));assert.equal(first[1].style['--card-motion-delay'],'45ms');
 let next=[animationNode(),animationNode()];cardActive=animate(next,labels,{values:labels,active:cardActive},1100,false);
 assert.ok(next[1].classes.has('club-reveal'));assert.equal(next[1].style['--card-motion-delay'],'-55ms');
-let done=[animationNode(),animationNode()];animate(done,labels,{values:labels,active:cardActive},1800,false);assert.equal(done[1].style.animation,'none');assert.ok(!done[1].classes.has('club-reveal'));
+let done=[animationNode(),animationNode()];animate(done,labels,{values:labels,active:cardActive},2100,false);assert.equal(done[1].style.animation,'none');assert.ok(!done[1].classes.has('club-reveal'));
 let reduced=[animationNode(),animationNode()];animate(reduced,labels,null,1000,true);assert.ok(!reduced[1].classes.has('club-reveal'));
 const css=fs.readFileSync(__dirname+'/style.css','utf8');assert.ok(css.includes('z-index:5; border:3px double'));assert.ok(css.includes('animation:club-face 720ms steps(1,end) var(--card-motion-delay,0ms) both'));console.log('Card reveal cover, stagger, rerender continuity and reduced motion passed.');
+
+{
+// New cards deal then flip; existing hidden cards reveal without dealing.
+// Added opponent cards do not shift stable slots or restart unaffected motions.
+assert.ok(first[0].style.animation.startsWith('club-deal'));assert.ok(first[1].style.animation.startsWith('club-draw-flip'));
+let a=[animationNode(),animationNode()],v=['hidden','card:S2'],k=['seat-1:0','seat-0:0'];let motions=animate(a,v,null,0,false,k);
+let b=[animationNode(),animationNode(),animationNode()],w=['hidden:draw1','hidden','card:S2'],j=['seat-1:0','seat-1:1','seat-0:0'];animate(b,w,{values:v,keys:k,active:motions},1500,false,j);
+assert.ok(b[0].style.animation.startsWith('club-deal'));assert.ok(b[1].style.animation.startsWith('club-deal'));assert.equal(b[2].style.animation,'none');
+let revealed=[animationNode()];animate(revealed,['card:H14'],{values:['hidden'],active:[]},2000,false);assert.ok(revealed[0].style.animation.startsWith('club-flip'));assert.ok(!revealed[0].classes.has('club-draw-reveal'));
+click({page:'lobby'});assert.ok(html().includes('6 games available'));click({start:'highlow'});assert.ok(html().includes('HIGH & LOW'));assert.ok(active('higher'));assert.ok(active('lower'));click({act:'higher'});assert.ok(html().includes('class="result"'));click({click:'nextHand'});assert.ok(active('higher'));
+console.log('Stable card groups, hidden opponent replacement, deal-then-flip and High & Low UI passed.');
+
+}
