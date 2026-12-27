@@ -1,3 +1,7 @@
+## v0.8.4 — High & Low and dealing motion
+- New solo High & Low practice game: one prediction per hand, ace high, equal-rank push, fixed ten fictional table chips. Guest and signed-in cloud practice are supported. Private rooms and credit wallets are unchanged.
+- Stable card-slot animation now deals each new card, then flips visible cards. Existing hidden cards flip on reveal; Draw Five animates the public replacement count without showing hidden card identities. Reduced motion remains respected.
+
 ## v0.8.3 — Card reveal polish
 - Card faces remain concealed until halfway through the flip, with matching back designs and continuous animation across table refreshes. Reduced-motion preference remains respected.
 
