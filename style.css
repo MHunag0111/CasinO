@@ -235,3 +235,6 @@
 :root[data-victory-pattern="stars"] .result[data-win="yes"]{background-image:radial-gradient(circle at 12% 15%,#ffedac77 0 1px,transparent 2px),radial-gradient(circle at 73% 80%,#ffedac77 0 1px,transparent 2px);background-size:19px 19px,31px 31px}
 :root[data-victory-pattern="rays"] .result[data-win="yes"]{background-image:repeating-conic-gradient(from 11deg,var(--victory-color) 0 2deg,transparent 2deg 27deg);background-blend-mode:soft-light}
 :root[data-victory-pattern="waves"] .result[data-win="yes"]{background-image:repeating-radial-gradient(ellipse at 50% 50%,#ffffff15 0 1px,transparent 1px 14px)}
+
+
+.family-picker{display:flex;align-items:center;gap:10px;margin:4px 0 14px;color:var(--muted);font-size:13px}.family-picker select{max-width:100%;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--fg)}
