@@ -19,3 +19,14 @@ let g=E.make('holdem');ok(!E.view(g,0).deck,'No private deck in view');assert.th
 // Explicit split-pot / side-pot scenario: short seat wins main, middle seat wins side, uncalled excess refunded.
 g=E.make('holdem',['A','B','C'],[false,false,false]);Object.assign(g,{phase:'river',board:H([['S',2],['H',4],['D',7],['C',9],['S',11]]),pot:600,current:300,pending:[2],actor:2});g.players.forEach((p,i)=>Object.assign(p,{total:[100,200,300][i],street:300,stack:500-[100,200,300][i],fold:false,hand:[H([['H',11],['D',11]]),H([['H',9],['D',9]]),H([['H',14],['D',13]])][i]}));E.act(g,2,{type:'check'});ok(g.result.awards.join(',')==='300,200,100','Side pot and refund');
 console.log('Passed '+checks.toLocaleString()+' assertions across randomized hands and deterministic rules.');
+
+
+// High & Low: authoritative hidden draw, ace high, strict comparison and push.
+for(const [first,next,choice,net] of [[7,10,'higher',10],[7,2,'lower',10],[7,2,'higher',-10],[7,7,'lower',0],[13,14,'higher',10],[14,2,'lower',10]]){
+ const h=E.make('highlow');h.board=[C('S',first)];h.deck=[C('H',next)];
+ assert.equal(h.players.length,1);assert.equal(h.pot,10);assert.equal(E.view(h,0).deck,undefined);
+ assert.equal(E.view(h,0).board.length,1);assert.throws(()=>E.act(h,0,{type:'raise'}));
+ E.act(h,0,{type:choice});assert.equal(h.phase,'settled');assert.equal(h.result.net[0],net);assert.equal(h.players[0].stack,500+net);assert.equal(h.board.length,2);assert.throws(()=>E.act(h,0,{type:'higher'}));
+ E.start(h);assert.equal(h.pot,10);assert.equal(h.board.length,1);
+}
+console.log('High & Low: higher, lower, loss, tie, ace high, hidden deck and replay passed.');
