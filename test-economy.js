@@ -1,6 +1,17 @@
 'use strict';
 const assert=require('node:assert/strict'),C=require('./economy'),P=require('./progression');
-assert.equal(C.ITEMS.length,80);
+assert.equal(C.ITEMS.length,126);
+assert.equal(Object.keys(C.FAMILIES).length,21);
+for(const family of Object.keys(C.FAMILIES)){
+ const set=C.ITEMS.filter(i=>i.family===family);
+ assert.equal(set.length,6);
+ assert.deepEqual(set.map(i=>i.type).sort(),Object.keys(C.TYPES).sort());
+}
+assert.ok(C.ITEMS.every(i=>Object.hasOwn(C.FAMILIES,i.family)&&Number.isSafeInteger(i.price)));
+const match=P.fresh('Theme test');match.credits=10000;
+for(const i of C.ITEMS.filter(i=>i.family==='glacial')){
+ C.buy(match,i.id);C.equip(match,i.id);assert.equal(match[i.type],i.id);
+}
 assert.equal(new Set(C.ITEMS.map(i=>i.id)).size,C.ITEMS.length);
 const week0=Date.UTC(2026,11,20,16),d0=Date.UTC(2026,11,25,12);
 let p=P.fresh('Test');
@@ -21,4 +32,5 @@ C.claimMission(p,'hands');assert.throws(()=>C.claimMission(p,'hands'));C.claimMi
 const results=C.open(p,'club',5,()=>.01);assert.equal(results.length,5);assert.equal(new Set(results.map(x=>x.item)).size,5);assert.equal(p.boxes.club,16);assert.equal(p.reveals.length,5);
 assert.throws(()=>C.open(p,'__proto__',1));assert.throws(()=>C.open(p,'club',6));assert.throws(()=>C.open(p,'club',-1));
 p.owned=C.ITEMS.map(i=>i.id);const c=p.credits;assert.deepEqual(C.open(p,'club',1,()=>.5),[{credits:80}]);assert.equal(p.credits,c+80);
-console.log('Economy rules passed: 80 distinct designs, legacy migration, daily/weekly rotation, non-consecutive login, daily missions, case grants, no duplicate rewards, fixed fallback and validation.');
+console.log('Economy rules passed: 126 distinct designs across 21 complete families, legacy migration, daily/weekly rotation, non-consecutive login, daily missions, case grants, no duplicate rewards, fixed fallback and validation.');
+
