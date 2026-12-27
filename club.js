@@ -18,7 +18,7 @@ async function run(key,op,d){
   if(op==='club-open'){let rewards;const profile=await A.update(key,p=>{rewards=C.open(p,d.id,d.count,()=>crypto.randomInt(0,1000000)/1000000)});return {profile,rewards}}
   if(op==='club-name'){if(typeof d.name!=='string'||!d.name.trim())fail('Enter a display name');return {profile:await A.update(key,p=>p.name=d.name.trim().slice(0,18))}}
   if(op==='club-start'){
-   if(!['holdem','blackjack','draw','doubt','equation'].includes(d.mode))fail('Invalid game.');
+   if(!['holdem','blackjack','draw','doubt','equation','highlow'].includes(d.mode))fail('Invalid game.');
    // Recover an existing unfinished or not-yet-saved hand rather than discard it.
    if(!r||r.game.phase==='settled'&&r.recorded===r.game.round){if(!r&&games.size>=100)fail('Table capacity reached.',503);r={id:crypto.randomBytes(18).toString('hex'),game:E.make(d.mode,[profile.name,'Nova','Vesper'],[false,true,true]),recorded:0,touched:Date.now()};games.set(key,r);schedule(r)}
   }else if(!r){if(op==='club-state'||op==='club-leave')return {game:null,profile};fail('Your table expired. Return to the lobby.',404)}
@@ -40,3 +40,4 @@ async function run(key,op,d){
  }finally{locks.delete(key)}
 }
 module.exports={run};
+
