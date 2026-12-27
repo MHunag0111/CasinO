@@ -1,3 +1,6 @@
+## v0.8.3 — Card reveal polish
+- Card faces remain concealed until halfway through the flip, with matching back designs and continuous animation across table refreshes. Reduced-motion preference remains respected.
+
 ## v0.8.2 — Complete cosmetic collections
 - 126 cosmetic designs across 21 themes, with all six cosmetic categories in every theme. 46 new designs; all existing IDs, ownership, equipped items, prices and sources are preserved. Added a theme filter to Collection. New designs use the existing earned-credit, weekly rotation and reward-case systems; no new currency or game mechanics.
 
