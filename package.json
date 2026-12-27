@@ -1,6 +1,6 @@
 {
   "name": "casino-card-club",
-  "version": "0.8.1",
+  "version": "0.8.2",
   "private": true,
   "description": "Fictional-chip multiplayer card club",
   "scripts": {
@@ -11,3 +11,4 @@
     "node": ">=18"
   }
 }
+
