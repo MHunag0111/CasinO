@@ -72,6 +72,9 @@ assert.equal((await req('account-config',{},cookie)).data.profile.xp,xp);
  assert.equal((await req('social-remove',{id:accepted.data.friends[0].id},bCookie)).status,200);assert.equal((await req('social-state',{},cookie)).data.friends.length,0);
  console.log('Admin and social integration passed: verified allowlist, privilege isolation, grants, announcements, mutual friends and opt-in leaderboard.');
  let cfgAgain=await req('account-config');let loginAgain=await req('account-login',{credential:jwt(cfgAgain.data.nonce)},cfgAgain.cookies[0].split(';')[0]);assert.equal(loginAgain.data.profile.xp,xp);assert.equal(loginAgain.data.profile.back,'ivory');
+ const hl=await req('club-start',{mode:'highlow'},bCookie);assert.equal(hl.status,200);assert.equal(hl.data.game.deck,undefined);assert.equal(hl.data.game.board.length,1);
+ const hr=await req('club-action',{seq:hl.data.game.seq,action:{type:'higher'}},bCookie);assert.equal(hr.status,200);assert.equal(hr.data.game.phase,'settled');assert.equal(hr.data.game.board.length,2);assert.equal(hr.data.profile.played.highlow,1);
  assert.match((await req('account-logout',{},cookie)).cookies[0],/Max-Age=0/);
  console.log('Google account integration passed: signed credential, audience/nonce/expiry/signature rejection, cookie tamper rejection, CAS conflict, separate profiles, server-authoritative rewards, reload and equipment persistence.');
  }finally{server.close()}})().catch(e=>{console.error(e);process.exitCode=1});
+
