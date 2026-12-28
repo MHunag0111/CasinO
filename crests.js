@@ -28,7 +28,7 @@ const THEMES=[
  ['Sovereign','#fff9de','#d4b37a','#7c5c35','#2a3f52','sceptre','round'],
  ['Eternal','#f9e7ff','#c69af5','#62509c','#33264f','eternal','gem'],
  ['Eternal Ascendant','#fff8d8','#d2b6ff','#8553a6','#3a285b','ascendant','round'],
- ['Omega','#ffffef','#e8c88b','#8c6137','#251d38','omega','shield']
+ ['God of Gamblers','#fff8d9','#f2c76f','#95602b','#251632','gamblerGod','shield']
 ];
 const SHAPES={
  chip:'M56 7A48 48 0 1 1 55.99 103A48 48 0 0 1 56 7Z',
@@ -85,13 +85,13 @@ function emblem(type,m,l,d,enamel){switch(type){
  case 'sceptre':return g(path('M-3 22V-13L0 -18 3 -13V22Z',m,l,.7)+diamond(0,-17,m,l,d,.44)+circle(0,22,3,l),'translate(40 52) rotate(-35)')+g(path('M-3 22V-13L0 -18 3 -13V22Z',m,l,.7)+diamond(0,-17,m,l,d,.44)+circle(0,22,3,l),'translate(72 52) rotate(35)')+crown(56,47,m,l,d);
  case 'eternal':return chip(56,51,27,enamel,m,l)+path('M33 51C33 35 48 36 56 51C64 66 79 67 79 51C79 35 64 36 56 51C48 66 33 67 33 51Z','none',l,4)+star(56,29,4,l)+star(56,74,4,l);
  case 'ascendant':return fan(l,3,true)+star(56,49,26,m)+star(56,49,18,l)+diamond(56,49,d,l,m,.43);
- case 'omega':return card(40,53,-20,'A','spade',l,true)+card(72,53,20,'A','heart',l,true)+circle(56,51,25,d,l,2)+text(56,64,'Ω',l,44)+star(56,23,5,l);
+ case 'gamblerGod':return card(34,55,-30,'A','heart',l,true)+card(48,48,-12,'A','club',l,true)+card(64,48,12,'A','diamond',l,true)+card(78,55,30,'A','spade',l,true)+chip(56,61,19,enamel,m,l)+suit('spade',56,60,.65,l)+crown(56,34,m,l,d)+star(56,19,4,l)+star(29,36,3,l)+star(83,36,3,l);
  default:return suit('spade',56,51,1,m,l)
 }}
 function render(index,scope='ladder'){
  if(!Number.isInteger(index)||index<0||index>93)return '';
  const t=index===93?24:index===92?23:Math.floor(index/4),division=index%4,theme=THEMES[t], [name,light,mid,dark,enamel,art,shape]=theme,id='crest-'+String(scope).replace(/[^a-z\d_-]/gi,'')+'-'+index;
- const m='url(#'+id+'-metal)',base='url(#'+id+'-base)',gloss='url(#'+id+'-gloss)',p=SHAPES[shape],rankMark=index===93?'Ω':index===92?'ASC':['I','II','III','IV'][division],count=index>=92?4:division+1;
+ const m='url(#'+id+'-metal)',base='url(#'+id+'-base)',gloss='url(#'+id+'-gloss)',p=SHAPES[shape],rankMark=index===93?'GOG':index===92?'ASC':['I','II','III','IV'][division],count=index>=92?4:division+1;
  const defs='<defs><linearGradient id="'+id+'-metal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="'+light+'"/><stop offset=".29" stop-color="'+mid+'"/><stop offset=".48" stop-color="'+light+'"/><stop offset=".72" stop-color="'+dark+'"/><stop offset="1" stop-color="'+mid+'"/></linearGradient><radialGradient id="'+id+'-base" cx=".42" cy=".3" r=".77"><stop stop-color="'+enamel+'"/><stop offset="1" stop-color="#11171c"/></radialGradient><linearGradient id="'+id+'-gloss" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="white" stop-opacity=".19"/><stop offset=".45" stop-color="white" stop-opacity=".02"/><stop offset=".55" stop-color="white" stop-opacity="0"/></linearGradient></defs>';
  let out=defs;
  // Progressively richer surrounds, with pinstripes and settings kept within the viewBox.
@@ -110,8 +110,9 @@ function render(index,scope='ladder'){
  if(t>=19)out+=crown(56,15,m,light,dark).replace('translate(56 15)','translate(56 10) scale(.55)');
  else if(t>=5)out+=diamond(56,13,m,light,dark,.21);
  // Division plaque overlaps the lower mount, like an enamel nameplate.
- out+=path('M28 96 39 93H73L84 96 79 115 56 121 33 115Z',m,dark,1.2)+path('M34 99H78L75 113 56 117 37 113Z',base,light,.8)+text(56,111,rankMark,light,index===92?10:12);
+ out+=path('M28 96 39 93H73L84 96 79 115 56 121 33 115Z',m,dark,1.2)+path('M34 99H78L75 113 56 117 37 113Z',base,light,.8)+text(56,111,rankMark,light,index>=92?10:12);
  return '<svg class="casino-crest" data-crest-index="'+index+'" viewBox="0 0 112 128" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" preserveAspectRatio="xMidYMid meet">'+out+'</svg>'
 }
 return {render,themes:THEMES};
 });
+

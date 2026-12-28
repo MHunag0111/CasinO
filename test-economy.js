@@ -36,3 +36,11 @@ console.log('Economy rules passed: 126 distinct designs across 21 complete famil
 
 
 const wallet={credits:10};C.buyIn(wallet,'table',5);assert.equal(wallet.credits,5);assert.equal(wallet.tableWallet.chips,500);assert.throws(()=>C.buyIn(wallet,'other',1));C.checkpoint(wallet,'table',467);assert.equal(C.cashOut(wallet,'table'),467);assert.equal(wallet.credits,9.67);assert.equal(C.cashOut(wallet,'table'),0);assert.equal(wallet.credits,9.67);assert.throws(()=>C.buyIn(wallet,'bad',10));assert.throws(()=>C.buyIn(wallet,'bad',1.5));C.claimAllowance(wallet,0);assert.equal(wallet.credits,14.67);assert.throws(()=>C.claimAllowance(wallet,0));C.claimAllowance(wallet,86400000);assert.equal(wallet.credits,19.67);console.log('Wallet conversions and daily allowance passed.');
+
+// Rank points and XP are independent. Wins, losses and pushes use the same server rules.
+const progressPlayer=P.fresh();
+P.reward(progressPlayer,'highlow',30);assert.equal(progressPlayer.rp,12);assert.equal(progressPlayer.xp,30);
+P.reward(progressPlayer,'highlow',-30);assert.equal(progressPlayer.rp,7);assert.equal(progressPlayer.xp,50);
+P.reward(progressPlayer,'highlow',0);assert.equal(progressPlayer.rp,7);assert.equal(progressPlayer.xp,70);
+P.reward(progressPlayer,'highlow',-30);P.reward(progressPlayer,'highlow',-30);assert.equal(progressPlayer.rp,0);assert.equal(progressPlayer.xp,110);
+console.log('Progression outcomes: +12 RP win, -5 RP loss, no RP change on pushes, XP and zero floor verified.');

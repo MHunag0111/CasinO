@@ -263,3 +263,30 @@
 .claim-controls .bet-control{min-width:0;grid-column:1/-1}
 .claim-controls{grid-template-columns:repeat(2,minmax(0,1fr))}
 .claim-controls .btn{grid-column:1/-1}
+
+/* Separate celebration card, so level-ups never replace a hand result or achievement toast. */
+.progress-notice[hidden]{display:none}
+.progress-notice{position:fixed;z-index:90;top:18px;right:18px;width:min(344px,calc(100vw - 36px));padding:22px;max-height:calc(100dvh - 36px);overflow:auto;border:1px solid #e3bd73;border-radius:18px;background:radial-gradient(ellipse at 50% 0%,#63502980,transparent 66%),linear-gradient(145deg,#23392e,#111e18 78%);box-shadow:0 18px 60px #0009,0 0 30px #d6ab5825;text-align:center;color:#f5efdc}
+.progress-notice-main{display:grid;justify-items:center;gap:9px;position:relative}
+.progress-notice-kicker{font-size:10px;font-weight:800;letter-spacing:.2em;color:#dfbd7d}
+.progress-notice h2{margin:0;font-family:Georgia,serif;font-size:31px;color:#fff3cd;line-height:1.12}
+.progress-close{position:absolute;right:10px;top:7px;z-index:1;border:0;background:transparent;font-size:24px;line-height:1;color:#e4d7b7;padding:5px 8px}
+.progress-close:focus-visible{outline:2px solid #f6d887;border-radius:6px}
+.progress-spark{position:absolute;top:-36px;left:50%;transform:translateX(-50%);color:#f1d88c;font-size:140px;opacity:.09;pointer-events:none}
+.level-medallion{display:flex;flex-direction:column;align-items:center;justify-content:center;margin:3px auto;width:112px;height:112px;border-radius:50%;border:4px double #e7c57d;outline:1px solid #a6803f;outline-offset:4px;background:radial-gradient(circle,#2d664a,#162a20 72%);box-shadow:0 0 25px #eac46b38,inset 0 0 12px #ebbf5c39;color:#ffe4a1}
+.level-medallion span{font-size:10px;letter-spacing:.22em;font-weight:900}
+.level-medallion strong{font-family:Georgia,serif;font-size:44px;line-height:1.1;font-variant-numeric:tabular-nums}
+.progress-level-transition{font-size:13px;color:#e8d3a5}
+.progress-xp-gain{color:#a0ddb1;font-size:18px;font-weight:800}
+.progress-notice .progress{width:100%;margin:0}
+.progress-notice small{color:#bdc8ba;font-size:11px}
+.progress-rank-promotion{display:flex;align-items:center;justify-content:center;gap:9px;border-top:1px solid #d7b57250;padding-top:10px;width:100%;text-align:left}
+.progress-rank-promotion .casino-crest{width:86px;height:98px;flex:none}
+.progress-rank-promotion>div{display:grid;gap:4px;min-width:0}
+.progress-rank-promotion strong{font-size:19px;color:#f4d491;overflow-wrap:anywhere}
+.progress-rank-promotion span{font-size:11px;color:#cfdbce}
+.progress-continue{margin-top:15px;width:100%}
+.single-stage .crest-stage strong{white-space:normal;text-align:center;overflow-wrap:anywhere}
+@media(prefers-reduced-motion:no-preference){.progress-notice:not([hidden]){animation:progress-arrive .42s cubic-bezier(.2,.85,.25,1) both}.level-medallion{animation:progress-medallion 1s ease-out both}}
+@keyframes progress-arrive{from{opacity:0;transform:translateY(-18px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes progress-medallion{0%{opacity:.2;transform:scale(.65);box-shadow:0 0 60px #f9d78999}60%{opacity:1;transform:scale(1.08)}100%{transform:none}}

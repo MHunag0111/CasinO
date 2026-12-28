@@ -4,7 +4,7 @@ const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('nod
 const nodes=new Map(),events={},jobs=new Map(),data=new Map();let j=0;
 function node(q){if(!nodes.has(q))nodes.set(q,{innerHTML:'',textContent:'',hidden:false,value:'',dataset:{},classList:{add(){},remove(){},toggle(){}},style:{setProperty(){}}});return nodes.get(q);}
 const env={window:{CasinO:E,CasinoCrests:require('./crests.js'),CasinoEconomy:require('./economy.js')},document:{querySelector:node,querySelectorAll:()=>[],documentElement:{style:{setProperty(){}}},addEventListener:(type,cb)=>events[type]=cb},location:{protocol:'file:'},localStorage:{getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)},setTimeout:(f,ms)=>{let id=++j;jobs.set(id,{f,ms});return id},clearTimeout:id=>jobs.delete(id),setInterval:()=>0,clearInterval(){},Math,Date,console,navigator:{}};
-vm.createContext(env);vm.runInContext(fs.readFileSync(__dirname+'/app.js','utf8').replace(/\}\)\(\);\s*$/,'globalThis.testAnimateCards=animateCards;})();'),env);
+vm.createContext(env);vm.runInContext(fs.readFileSync(__dirname+'/app.js','utf8').replace(/\}\)\(\);\s*$/,'globalThis.testAnimateCards=animateCards;globalThis.testNotifyProgress=notifyProgress;globalThis.testCloudCommand=cloudCommand;globalThis.testProfile=()=>profile;})();'),env);
 const html=()=>node('#main').innerHTML;
 const click=(d)=>events.click({target:{closest:()=>({dataset:d,disabled:false})},preventDefault(){}});
 const enter=mode=>{click({start:mode});assert.ok(node('#modal-content').innerHTML.includes('Buy in'));node('#buyInAmount').value='5';node('#buyInConfirm').onclick()};
@@ -54,7 +54,7 @@ while(!html().includes('class="result"')){
 }
 assert.equal(eqGame.players.reduce((n,p)=>n+p.stack,0),1500);
 click({page:'lobby'});node('#yesModal').onclick();
-p=JSON.parse(data.get('casino-profile-v050'));assert.equal(p.hands,5);assert.ok(p.ach.includes('all5'));
+p=JSON.parse(data.get('casino-profile-v050'));assert.equal(p.hands,5);assert.ok(p.ach.includes('all5'));assert.equal(node('#progressNotice').hidden,false);assert.ok(node('#progressNotice').innerHTML.includes('Level up!'));assert.ok(node('#progressNotice').innerHTML.includes('<strong>2</strong>'));click({click:'dismissProgress'});assert.equal(node('#progressNotice').hidden,true);
 E.make=originalMake;E.botAction=originalBot;
 console.log('Equation builder integration passed: number/operator clicks, root selection, Swing submission and five-game achievement.');
 click({page:'collection'});assert.ok(html().includes('Table themes'));assert.ok(html().includes(' / 126'));assert.equal((html().match(/class="cosmetic-tile"/g)||[]).length,126);
@@ -72,7 +72,7 @@ click({page:'collection'});click({collectionFilter:'chip'});assert.ok(html().inc
 click({page:'profile'});node('#nameInput').value='Matthew';click({click:'saveName'});assert.ok(html().includes('Matthew'));console.log('Client wiring smoke test passed: four complete hands, draw selection, profile, achievements, collection and exit modal.');
 
 
-assert.equal((html().match(/data-rank-preview=/g)||[]).length,95);assert.ok(html().includes('Eternal Ascendant'));click({rankPreview:'93'});assert.equal(node('#modal').hidden,false);assert.ok(node('#modal-content').innerHTML.includes('Omega'));node('#closeRankPreview').onclick();assert.equal(node('#modal').hidden,true);console.log('All 94 rank crests, featured rank and enlarged preview verified.');
+assert.equal((html().match(/data-rank-preview=/g)||[]).length,95);assert.ok(html().includes('Eternal Ascendant'));click({rankPreview:'93'});assert.equal(node('#modal').hidden,false);assert.ok(node('#modal-content').innerHTML.includes('God of Gamblers'));assert.ok(node('#modal-content').innerHTML.includes('30,690 RP'));node('#closeRankPreview').onclick();assert.equal(node('#modal').hidden,true);console.log('All 94 rank crests, featured rank and enlarged preview verified.');
 
 const crestArt=require('./crests.js');const illustrations=Array.from({length:94},(_,i)=>crestArt.render(i,'test'));assert.equal(new Set(illustrations).size,94);assert.equal(crestArt.themes.length,25);for(let i=0;i<94;i++){assert.ok(illustrations[i].includes('data-crest-index=\"'+i+'\"'));assert.ok(illustrations[i].includes('viewBox=\"0 0 112 128\"'))}
 
@@ -107,3 +107,24 @@ click({page:'lobby'});assert.ok(html().includes('6 games available'));enter('hig
 console.log('Stable card groups, hidden opponent replacement, deal-then-flip and High & Low UI passed.');
 
 }
+
+// Test progression notifications independently from transient table rendering.
+const notify=env.testNotifyProgress,notice=node('#progressNotice');
+assert.equal(notify({xp:80,rp:88},{xp:110,rp:100}),true);
+assert.ok(notice.innerHTML.includes('Level up!'));assert.ok(notice.innerHTML.includes('Bronze II'));assert.ok(notice.innerHTML.includes('+30 XP'));assert.ok(notice.innerHTML.includes('+12 RP'));
+click({click:'dismissProgress'});assert.equal(notice.hidden,true);
+assert.equal(notify({xp:110,rp:100},{xp:130,rp:95}),false);assert.equal(notice.hidden,true);
+assert.equal(notify({xp:110,rp:30680},{xp:130,rp:30692}),true);
+assert.ok(notice.innerHTML.includes('Rank promoted!'));assert.ok(notice.innerHTML.includes('God of Gamblers'));assert.ok(notice.innerHTML.includes('data-crest-index="93"'));
+click({click:'dismissProgress'});
+// Cloud responses are compared against the current profile, not an untrusted client award.
+(async()=>{
+ const before=env.testProfile();
+ const threshold=before.xp<100?100:210;
+ const updated={...before,xp:Math.max(before.xp+30,threshold),rp:before.rp+12,hands:before.hands+1};
+ env.fetch=async()=>({ok:true,json:async()=>({profile:updated})});
+ await env.testCloudCommand('club-action',{});
+ assert.equal(notice.hidden,false);assert.ok(notice.innerHTML.includes('Level up!'));click({click:'dismissProgress'});
+ await env.testCloudCommand('club-state',{});assert.equal(notice.hidden,true);
+ console.log('Guest and cloud level-up notifications, combined promotions, ultimate rank and duplicate suppression passed.');
+})().catch(e=>{console.error(e);process.exitCode=1});

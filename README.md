@@ -1,3 +1,7 @@
+## v0.9.3 — Level-up celebrations and God of Gamblers
+
+Guest and cloud practice display a dedicated animated level-up card when a completed hand crosses an XP level, and a rank promotion card whenever earned RP crosses a rank threshold. Simultaneous promotions share a card. Notifications show the new level, XP earned, XP progress and (when relevant) the new rank crest, previous rank and RP earned; dismiss or continue anytime. Private rooms remain unranked. The final rank is now God of Gamblers (formerly Omega), with a custom four-aces and crowned-spade crest. Rank count and RP thresholds remain unchanged.
+
 ## v0.9.2 — Adaptive table stakes
 
 Solo Blackjack and High & Low recalculate wager limits from the current chip stack each hand. The minimum is approximately 1% (at least 10); the maximum is approximately 20% (at least 100 where affordable), capped by the available balance, rounded to a stake denomination of 10 chips or larger for high balances. Example: 100,000 chips gives a 1,000–20,000 range in increments of 100.
