@@ -57,9 +57,14 @@ const FAMILIES=Object.fromEntries([...legacyFamilies,...themes].map(([id,name])=
 const item=id=>ITEMS.find(i=>i.id===id);
 const DAY=86400000, OFFSET=8*3600000, day=now=>Math.floor((now+OFFSET)/DAY), week=now=>Math.floor((day(now)+3)/7);
 const today=(now=Date.now())=>day(now);
-function ensure(p){p.owned=Array.isArray(p.owned)?p.owned:[];for(const [type,id] of Object.entries(defaults)){if(!p.owned.includes(id))p.owned.push(id);if(!item(p[type])||item(p[type]).type!==type||!p.owned.includes(p[type]))p[type]=id}
+function ensure(p){p.credits=Math.round((Number(p.credits)||0)*100)/100;p.owned=Array.isArray(p.owned)?p.owned:[];for(const [type,id] of Object.entries(defaults)){if(!p.owned.includes(id))p.owned.push(id);if(!item(p[type])||item(p[type]).type!==type||!p.owned.includes(p[type]))p[type]=id}
  p.boxes={club:0,royal:0,imperial:0,...p.boxes};p.daily=p.daily&&typeof p.daily==='object'?p.daily:{last:-1,cycle:0};p.daily.last=Number.isInteger(p.daily.last)?p.daily.last:-1;p.daily.cycle=Number.isInteger(p.daily.cycle)?Math.max(0,Math.min(6,p.daily.cycle)):0;
  p.missions=p.missions&&typeof p.missions==='object'?p.missions:{day:-1,hands:0,wins:0,modes:[],claimed:[]};p.reveals=Array.isArray(p.reveals)?p.reveals:[];return p}
+// Fictional wallet: store the remaining table balance as whole chips.
+function buyIn(p,id,credits){ensure(p);if(p.tableWallet)throw Error('A practice table is already open.');if(!Number.isInteger(credits)||credits<1||credits>1000)throw Error('Choose 1–1,000 whole credits.');const cents=Math.round(p.credits*100);if(cents<credits*100)throw Error('Not enough credits.');p.credits=(cents-credits*100)/100;p.tableWallet={id,chips:credits*100};}
+function checkpoint(p,id,chips){if(p.tableWallet?.id!==id)throw Error('Table wallet has changed.');if(!Number.isSafeInteger(chips)||chips<0)throw Error('Invalid chip balance.');p.tableWallet.chips=chips;}
+function cashOut(p,id){ensure(p);if(!p.tableWallet||p.tableWallet.id!==id)return 0;const chips=p.tableWallet.chips;p.credits=(Math.round(p.credits*100)+chips)/100;delete p.tableWallet;return chips;}
+function claimAllowance(p,now=Date.now()){ensure(p);if(p.allowanceDay>=day(now))throw Error('Daily 5 credits already claimed.');p.allowanceDay=day(now);p.credits=(Math.round(p.credits*100)+500)/100;return {credits:5};}
 function dailyState(p,now=Date.now()){ensure(p);if(p.missions.day!==day(now))p.missions={day:day(now),hands:0,wins:0,modes:[],claimed:[]};return p.missions}
 function hash(x){let h=2166136261;for(let c of String(x)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
 function deals(now=Date.now()){let d=day(now);return ITEMS.filter(i=>i.price>0&&i.source==='shop').sort((a,b)=>hash(d+':'+a.id)-hash(d+':'+b.id)||a.id.localeCompare(b.id)).slice(0,4).map((i,n)=>({id:i.id,price:Math.ceil(i.price*(.65+n*.08)),discount:Math.round((1-Math.ceil(i.price*(.65+n*.08))/i.price)*100)}))}
@@ -86,6 +91,6 @@ function pool(p,rarity){return ITEMS.filter(i=>i.source!=='weekly'&&i.price>0&&i
 function boxOdds(p,id){ensure(p);let b=Object.hasOwn(BOXES,id)?BOXES[id]:null;if(!b)return [];let eligible=Object.entries(b.weights).filter(([r])=>pool(p,r).length);let sum=eligible.reduce((s,[,w])=>s+w,0);return sum?eligible.map(([rarity,w])=>({rarity,percent:w/sum*100})):[]}
 function open(p,id,count=1,random=Math.random,now=Date.now()){ensure(p);let b=Object.hasOwn(BOXES,id)?BOXES[id]:null;if(!b||!Number.isInteger(count)||count<1||count>5||p.boxes[id]<count)throw Error('Not enough cases.');let results=[];for(let j=0;j<count;j++){p.boxes[id]--;let odds=boxOdds(p,id),r;if(!odds.length){p.credits+=b.fallback;r={credits:b.fallback}}else{let x=random()*100,rarity=odds.at(-1).rarity;for(let o of odds){x-=o.percent;if(x<0){rarity=o.rarity;break}}let list=pool(p,rarity),i=list[Math.min(list.length-1,Math.floor(random()*list.length))];p.owned.push(i.id);r={item:i.id,rarity:i.rarity}}results.push(r);p.reveals.unshift({...r,box:id,at:now})}p.reveals=p.reveals.slice(0,30);return results}
 function snapshot(p,now=Date.now()){ensure(p);dailyState(p,now);return {day:day(now),deals:deals(now),weekly:weekly(now).map(i=>i.id)}}
-return {ITEMS,TYPES,FAMILIES,RARITY,defaults,item,ensure,day,today,week,deals,weekly,buy,equip,LOGIN,claimDaily,MISSIONS,claimMission,dailyState,onHand,BOXES,boxOdds,open,snapshot};
+return {ITEMS,TYPES,FAMILIES,RARITY,defaults,item,ensure,buyIn,checkpoint,cashOut,claimAllowance,day,today,week,deals,weekly,buy,equip,LOGIN,claimDaily,MISSIONS,claimMission,dailyState,onHand,BOXES,boxOdds,open,snapshot};
 });
 
