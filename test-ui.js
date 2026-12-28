@@ -4,7 +4,7 @@ const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('nod
 const nodes=new Map(),events={},jobs=new Map(),data=new Map();let j=0;
 function node(q){if(!nodes.has(q))nodes.set(q,{innerHTML:'',textContent:'',hidden:false,value:'',dataset:{},classList:{add(){},remove(){},toggle(){}},style:{setProperty(){}}});return nodes.get(q);}
 const env={window:{CasinO:E,CasinoCrests:require('./crests.js'),CasinoEconomy:require('./economy.js')},document:{querySelector:node,querySelectorAll:()=>[],documentElement:{style:{setProperty(){}}},addEventListener:(type,cb)=>events[type]=cb},location:{protocol:'file:'},localStorage:{getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)},setTimeout:(f,ms)=>{let id=++j;jobs.set(id,{f,ms});return id},clearTimeout:id=>jobs.delete(id),setInterval:()=>0,clearInterval(){},Math,Date,console,navigator:{}};
-vm.createContext(env);vm.runInContext(fs.readFileSync(__dirname+'/app.js','utf8').replace(/\}\)\(\);\s*$/,'globalThis.testAnimateCards=animateCards;globalThis.testMotionEnd=motionEnd;globalThis.testRevealGate=revealGate;globalThis.testNotifyProgress=notifyProgress;globalThis.testCloudCommand=cloudCommand;globalThis.testProfile=()=>profile;})();'),env);
+vm.createContext(env);vm.runInContext(fs.readFileSync(__dirname+'/app.js','utf8').replace(/\}\)\(\);\s*$/,'globalThis.testAnimateCards=animateCards;globalThis.testMotionEnd=motionEnd;globalThis.testRevealGate=revealGate;globalThis.testNotifyProgress=notifyProgress;globalThis.testCloudCommand=cloudCommand;globalThis.testProfile=()=>profile;globalThis.testDiceArt=diceArt;})();'),env);
 const html=()=>node('#main').innerHTML;
 const click=(d)=>events.click({target:{closest:()=>({dataset:d,disabled:false})},preventDefault(){}});
 const enter=mode=>{click({start:mode});assert.ok(node('#modal-content').innerHTML.includes('Buy in'));node('#buyInAmount').value='5';node('#buyInConfirm').onclick()};
@@ -137,7 +137,18 @@ console.log('Table tutorials, reward summary, staggered reveal lock and responsi
  click({arcadePlay:'1'});await Promise.resolve();await Promise.resolve();click({arcadeReveal:'1'});assert.ok(html().includes('REWARD ADDED'));
  click({arcadeGame:'scratch'});click({arcadePlay:'1'});await Promise.resolve();await Promise.resolve();for(let i=0;i<9;i++)click({arcadeScratch:String(i)});assert.ok(html().includes('REWARD ADDED'));
  click({arcadeGame:'mystery'});click({arcadeChoice:'2'});await Promise.resolve();await Promise.resolve();click({arcadeReveal:'1'});assert.ok(html().includes('REVEALED'));
- click({arcadeGame:'dice'});click({arcadePlay:'1'});await Promise.resolve();await Promise.resolve();click({arcadeReveal:'1'});assert.ok(html().includes('Dice total:'));assert.ok(html().includes('REWARD ADDED'));assert.equal(ap.arcadeTickets.common,0);assert.equal(ap.arcadeHistory.length,4);
+ click({arcadeGame:'dice'});
+ assert.equal((html().match(/data-face="/g)||[]).length,12);assert.equal((html().match(/class="arcade-pip"/g)||[]).length,42);
+ for(let face=1;face<=6;face++){const matches=[...env.testDiceArt(null).matchAll(new RegExp('data-face="'+face+'">([^]*?)</div>','g'))];assert.equal(matches.length,2);for(const m of matches)assert.equal((m[1].match(/class="arcade-pip"/g)||[]).length,face);}
+ assert.ok(html().includes('Two dice ready to roll'));assert.ok(!html().includes('class="arcade-die">?'));
+ click({arcadePlay:'1'});await Promise.resolve();await Promise.resolve();assert.ok(html().includes('arcade-rolling'));assert.equal((html().match(/data-face="/g)||[]).length,12);assert.equal((html().match(/class="arcade-pip"/g)||[]).length,42);
+ assert.ok(!html().includes('Dice total:'));assert.ok(!html().includes('REWARD ADDED'));
+ const rollJob=[...jobs].find(([_,job])=>job.ms===2500);assert.ok(rollJob,'2.5 second roll timer');jobs.delete(rollJob[0]);rollJob[1].f();
+ const rolled=ap.arcadeHistory[0].dice;assert.ok(html().includes('Dice: '+rolled.join(' and ')));assert.ok(html().includes('Dice total: <strong>'+rolled.reduce((x,y)=>x+y,0)));assert.ok(html().includes('REWARD ADDED'));assert.equal(ap.arcadeTickets.common,0);assert.equal(ap.arcadeHistory.length,4);
+ const expectedAngles=[[0,0],[-90,0],[0,-90],[0,90],[90,0],[0,180]];
+ for(let v=1;v<=6;v++){const [x,y]=expectedAngles[v-1];assert.ok(env.testDiceArt({stage:'done',receipt:{dice:[v,v]}}).includes('--die-x:'+x+'deg;--die-y:'+y+'deg;'));}
+ assert.ok(css.includes('transform-style:preserve-3d'));assert.ok(css.includes('@keyframes arcade-tumble'));assert.ok(css.includes('@keyframes arcade-bounce'));assert.ok(css.includes('border-radius:50%;background:radial-gradient'));
+ console.log('3D dice: permanent pip faces, full tumble duration, matching landed faces and result timing passed.');
  console.log('Bonus Arcade UI: navigation, spin, nine scratch tiles, card choice, dice and receipt reveal passed.');
  const before=env.testProfile();
  const threshold=before.xp<100?100:210;

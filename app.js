@@ -83,6 +83,19 @@ function wheelArt(odds,state){
  const rotation=state?.receipt?1440+(360-center)%360:0;
  return '<div class="arcade-wheel-wrap"><div class="arcade-wheel-pointer"></div><div class="arcade-wheel '+(state?.stage==='animating'?'arcade-spinning':'')+'" style="--wheel-end:'+rotation+'deg;--wheel-colors:conic-gradient('+segments.join(',')+')">'+labels.join('')+'<span class="arcade-wheel-hub">♛</span></div></div>';
 }
+// Six permanent pip faces; opposite sides total seven. Rotate the cube itself,
+ // never replace a placeholder or the pips when the result lands.
+const dicePips=[[4],[0,8],[0,4,8],[0,2,6,8],[0,2,4,6,8],[0,2,3,5,6,8]];
+const diceAngles=[[0,0],[-90,0],[0,-90],[0,90],[90,0],[0,180]];
+const DICE_ROLL_MS=2500;
+function diceArt(state){
+ const rolling=state?.stage==='animating',done=state?.stage==='done',dice=state?.receipt?.dice;
+ const elapsed=rolling?Math.max(0,Date.now()-state.animationStart):0;
+ return '<div class="arcade-dice-row '+(rolling?'arcade-rolling':'')+'" role="img" aria-label="'+(done?'Dice: '+dice.join(' and '):rolling?'Dice rolling':'Two dice ready to roll')+'">'+[0,1].map(i=>{
+  const [x,y]=dice?diceAngles[dice[i]-1]:[0,0],sx=i?14:-12,sy=i?-20:18,sign=i?-1:1;
+  return '<div class="arcade-die-stage" style="--die-x:'+x+'deg;--die-y:'+y+'deg;--die-start-x:'+sx+'deg;--die-start-y:'+sy+'deg;--roll-x:'+sign*1080+'deg;--roll-y:'+(-sign*720)+'deg;--roll-z:'+sign*360+'deg;--roll-duration:'+(i?DICE_ROLL_MS:2260)+'ms;--roll-delay:'+(-elapsed)+'ms"><div class="arcade-die-flight"><div class="arcade-die '+(dice?'has-result':'')+'">'+dicePips.map((pips,n)=>'<div class="arcade-die-face face-'+(n+1)+'" data-face="'+(n+1)+'">'+pips.map(k=>'<span class="arcade-pip" style="--pip-col:'+(k%3+1)+';--pip-row:'+(Math.floor(k/3)+1)+'"></span>').join('')+'</div>').join('')+'</div></div></div>';
+ }).join('')+'</div>';
+}
 function arcadePage(){
  const a=C.ARCADE[arcadeGame],s=arcadeState,receipt=s?.receipt,odds=C.arcadeOdds(arcadeGame,arcadeTier),blocked=arcadeBusy||!!s,canPlay=profile.arcadeTickets[arcadeTier]>0&&!blocked;
  const opts=Object.entries(C.TICKETS).map(([id,t])=>'<button class="arcade-ticket ticket-'+id+' '+(arcadeTier===id?'selected':'')+'" data-arcade-tier="'+id+'" aria-pressed="'+(arcadeTier===id)+'" '+(blocked?'disabled':'')+'><span>✦</span><strong>'+t.name+'</strong><b>'+fmt(profile.arcadeTickets[id])+'</b></button>').join('');
@@ -98,7 +111,7 @@ function arcadePage(){
   if(!s)controls='<p>Choose any card · 1 ticket</p>';
  }
  if(arcadeGame==='dice'){
-  scene='<div class="arcade-dice-row '+(s?.stage==='animating'?'arcade-rolling':'')+'">'+[0,1].map(i=>'<div class="arcade-die">'+(receipt&&s.stage==='done'?['⚀','⚁','⚂','⚃','⚄','⚅'][receipt.dice[i]-1]:'?')+'</div>').join('')+'</div>';
+  scene=diceArt(s);
   if(!s)controls='<button class="btn primary" data-arcade-play="1" '+(!canPlay?'disabled':'')+'>Roll dice · 1 ticket</button>';else if(s.stage==='done')controls='<p>Dice total: <strong>'+receipt.dice.reduce((x,y)=>x+y,0)+'</strong></p>';
  }
  if(arcadeBusy)controls='<div class="muted">Preparing your reward…</div>';
@@ -111,7 +124,7 @@ function completeArcade(s){if(arcadeState!==s)return;if(s.shown)for(let i=0;i<9;
 async function playArcade(choice=null){
  if(arcadeBusy||arcadeState||!profile.arcadeTickets[arcadeTier])return;
  const game=arcadeGame,tier=arcadeTier,seq=profile.arcadeSeq;arcadeBusy=true;render();
- try{const d=await economyAction('club-arcade',{game,tier,seq,choice});if(!d?.receipt)return;const r=d.receipt,s={receipt:r,stage:game==='scratch'?'scratch':'animating',shown:new Set()};arcadeState=s;if(game!=='scratch'){if(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)s.stage='done';else setTimeout(()=>completeArcade(s),game==='wheel'?1800:700);} }
+ try{const d=await economyAction('club-arcade',{game,tier,seq,choice});if(!d?.receipt)return;const r=d.receipt,s={receipt:r,stage:game==='scratch'?'scratch':'animating',shown:new Set(),animationStart:Date.now()};arcadeState=s;if(game!=='scratch'){if(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)s.stage='done';else setTimeout(()=>completeArcade(s),game==='wheel'?1800:game==='dice'?DICE_ROLL_MS:700);} }
  finally{arcadeBusy=false;if(page==='arcade')render();}
 }
 function arcadeClick(d){

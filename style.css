@@ -357,10 +357,28 @@
 .arcade-mystery-card small{font:700 9px/1.2 system-ui;letter-spacing:.08em}
 .arcade-mystery-card.chosen{animation:arcade-pulse .7s ease-in-out}
 .arcade-mystery-card.revealed{background:linear-gradient(145deg,#f7e7ad,#b3904d);color:#253124;opacity:1;transform:none}
-.arcade-dice-row{display:flex;gap:16px;justify-content:center;align-items:center}
-.arcade-die{width:102px;height:102px;border-radius:20px;background:linear-gradient(145deg,#fff4d2,#cbbe97);color:#1c4230;box-shadow:0 10px 17px #0006,inset 0 0 0 2px #fff7d9;display:grid;place-items:center;font-family:system-ui;font-size:73px;font-weight:700}
-.arcade-rolling .arcade-die{animation:arcade-roll .7s ease-in-out}
-@keyframes arcade-roll{0%,100%{transform:none}35%{transform:rotate(-24deg) translateY(-15px)}65%{transform:rotate(22deg) translateY(-7px)}}
+/* True 3-D dice: six face planes with individual round pips. */
+.arcade-dice-row{--die-size:92px;--die-half:46px;display:flex;gap:40px;justify-content:center;align-items:center;min-height:160px;width:100%}
+.arcade-die-stage{width:var(--die-size);height:var(--die-size);position:relative;perspective:650px;flex:none}
+.arcade-die-stage::before{content:"";position:absolute;inset:85% -10% -14%;border-radius:50%;background:#0009;filter:blur(8px);transform:scale(.95,.75)}
+.arcade-die-flight{width:100%;height:100%;transform-style:preserve-3d}
+.arcade-die{width:100%;height:100%;position:relative;transform-style:preserve-3d;transform:rotateX(var(--die-start-x)) rotateY(var(--die-start-y)) rotateZ(0deg)}
+.arcade-die.has-result{transform:rotateX(var(--die-x)) rotateY(var(--die-y)) rotateZ(0deg)}
+.arcade-die-face{position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);place-items:center;padding:14%;border-radius:14%;background:linear-gradient(145deg,#fff9e8 8%,#eedfb8 68%,#d8c79e);box-shadow:inset 0 1px 3px #fff,inset 0 -3px 5px #987b4d35;backface-visibility:hidden}
+.arcade-die-face.face-1{transform:translateZ(var(--die-half))}
+.arcade-die-face.face-2{transform:rotateX(90deg) translateZ(var(--die-half))}
+.arcade-die-face.face-3{transform:rotateY(90deg) translateZ(var(--die-half))}
+.arcade-die-face.face-4{transform:rotateY(-90deg) translateZ(var(--die-half))}
+.arcade-die-face.face-5{transform:rotateX(-90deg) translateZ(var(--die-half))}
+.arcade-die-face.face-6{transform:rotateY(180deg) translateZ(var(--die-half))}
+.arcade-pip{grid-column:var(--pip-col);grid-row:var(--pip-row);width:68%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#34483e,#10271d 72%);box-shadow:inset 0 2px 3px #0006,0 1px 1px #fff9}
+.arcade-die-face.face-1 .arcade-pip{width:82%;background:radial-gradient(circle at 35% 30%,#ad4436,#77251e 75%)}
+.arcade-rolling .arcade-die{animation:arcade-tumble var(--roll-duration) cubic-bezier(.12,.55,.3,1) var(--roll-delay) both}
+.arcade-rolling .arcade-die-flight{animation:arcade-bounce var(--roll-duration) linear var(--roll-delay) both}
+.arcade-rolling .arcade-die-stage::before{animation:arcade-die-shadow var(--roll-duration) linear var(--roll-delay) both}
+@keyframes arcade-tumble{from{transform:rotateX(var(--die-start-x)) rotateY(var(--die-start-y)) rotateZ(0deg)}to{transform:rotateX(calc(var(--roll-x) + var(--die-x))) rotateY(calc(var(--roll-y) + var(--die-y))) rotateZ(var(--roll-z))}}
+@keyframes arcade-bounce{0%,100%{transform:translateY(0)}12%{transform:translateY(-34px)}27%{transform:translateY(0)}38%{transform:translateY(-23px)}52%{transform:translateY(0)}61%{transform:translateY(-13px)}74%{transform:translateY(0)}82%{transform:translateY(-5px)}91%{transform:translateY(0)}}
+@keyframes arcade-die-shadow{0%,27%,52%,74%,91%,100%{opacity:1;transform:scale(.95,.75)}12%{opacity:.4;transform:scale(.7,.55)}38%{opacity:.55;transform:scale(.76,.6)}61%{opacity:.7;transform:scale(.84,.65)}82%{opacity:.85;transform:scale(.9,.7)}}
 @keyframes arcade-reveal{from{transform:scale(.91);opacity:.6}to{transform:none;opacity:1}}
 @keyframes arcade-pulse{50%{transform:scale(1.06);box-shadow:0 0 22px #f4d68b99}}
 .arcade-result{width:100%;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;text-align:left;padding:12px;border:1px solid #d6b169;background:#d4ad6220;border-radius:12px}
@@ -374,4 +392,4 @@
 .arcade-history-row:last-child{border:0}.arcade-history-row>div{flex:1;min-width:0}.arcade-history-row small{display:block;color:var(--muted);margin-top:3px}.arcade-history-row>b{font-size:12px;text-align:right;color:var(--gold)}.arcade-history-icon{font-size:24px;color:var(--gold);width:34px;text-align:center}
 .arcade-case-ticket{font-size:10px;color:#dfbb75}
 @media(max-width:850px){.arcade-layout{grid-template-columns:1fr}.arcade-ticket-row{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:520px){.arcade-games{grid-template-columns:repeat(2,minmax(0,1fr))}.arcade-scene{min-height:220px;padding:5px}.arcade-wheel-label{transform:translate(-50%,-50%) rotate(var(--angle)) translateY(-72px) rotate(calc(-1 * var(--angle)))}.arcade-die{width:80px;height:80px;font-size:56px}.arcade-mystery-card{height:132px}}
+@media(max-width:520px){.arcade-games{grid-template-columns:repeat(2,minmax(0,1fr))}.arcade-scene{min-height:220px;padding:5px}.arcade-wheel-label{transform:translate(-50%,-50%) rotate(var(--angle)) translateY(-72px) rotate(calc(-1 * var(--angle)))}.arcade-dice-row{--die-size:70px;--die-half:35px;gap:32px;min-height:145px}.arcade-mystery-card{height:132px}}

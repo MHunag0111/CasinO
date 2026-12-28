@@ -1,3 +1,7 @@
+## v0.10.1 — 3D Lucky Dice
+
+Each die now has six permanent pip faces with correct opposite sides, a 2.5-second staggered 3D tumble with diminishing bounces, and no outlined dice glyphs or question-mark placeholders. The landed faces match the existing reward receipt; reduced-motion and skip controls remain available. No changes to the economy or dice odds.
+
 ## v0.10.0 — Bonus Arcade
 
 Four ticket-based bonus minigames: Lucky Wheel, nine-tile Scratch Cards, three-card Mystery Cards, and two-dice Lucky Dice. Each play awards virtual credits or an exclusive cosmetic; there are no paid entries and no cash value. Tickets are shared across the four games, available in Common, Rare, Epic and Legendary tiers. Every profile receives one starter Common ticket; login rewards, daily missions, case openings and first-time level/rank milestones award additional tickets. Every Club/Royal/Imperial case also grants a Common/Rare/Legendary ticket respectively, in addition to its existing reward. The six Arcade Royale cosmetic designs are exclusive to Epic and Legendary ticket rewards, with advertised credit fallbacks when those designs are owned. Odds are displayed before play. Signed-in rewards are generated and recorded server-side with sequence-based replay protection; guest rewards stay local. Animations may be skipped and reward history persists.
