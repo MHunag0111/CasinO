@@ -1,3 +1,7 @@
+## v0.9.5 — Smarter Equation Showdown opponents
+
+Nova and Vesper no longer declare Low merely because their absolute error is smaller than their High error. They estimate target competition from the public numbers, operators, required roots and possible unseen private cards, account for tie-breaks and approximate expected pot shares, and mix Low, High and occasional strong Swing declarations. They never inspect opponents' actual private cards, secret declarations, equations or deck order. The existing showdown and payout rules are unchanged: an uncontested target can still win, but it is no longer a reliable exploit of a predictable bot.
+
 ## v0.9.4 — Table experience polish
 
 Based on player feedback: card reveal animations now gate action controls, updated totals, hand results, rewards, and progression announcements until the last animated card has finished. Reduced-motion users skip the gate. Table action panels are sticky near the bottom and scroll internally on shorter screens. All six games include a Rules button at the table; Doubt and Equation Showdown have three interactive example questions each. Settled practice hands display actual XP, credit, RP and chip deltas; private rooms show the chip result without progression rewards. Guest and server settlement accounting remains unchanged and rewards cannot be repeated. The lobby uses a balanced three-column desktop and two-column mobile grid.

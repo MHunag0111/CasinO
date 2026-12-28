@@ -33,8 +33,74 @@ function settle(g,sole){let awards=g.players.map(()=>0),failed=[],wins={low:[],h
 function act(g,i,a){let p=g.players[i],l=legal(g);if(g.phase==='replace'){if(a.type!=='replace'||!l.replace.includes(a.op))throw Error('Choose an available + or − to replace.');p.ops[p.ops.indexOf(a.op)]='×';p.replacePending--;p.last='Replaced '+a.op+' with ×';log(g,p.name+' '+p.last.toLowerCase()+'.');if(!p.replacePending)g.pending=g.pending.filter(j=>j!==i);g.actor=next(g,i,g.pending);if(g.actor<0)beginBet(g,g.afterReplace);return}
  if(g.phase==='build'){if(a.type==='pass'){p.declaration='pass';p.expressions={};p.last='Passed'}else{if(a.type!=='declare'||!['low','high','swing'].includes(a.choice))throw Error('Choose Low, High or Swing.');let ex={};for(let k of a.choice==='swing'?['low','high']:[a.choice]){let e=expression(p,a[k]);if(!e)throw Error('Invalid '+k+' equation: use all numbers, operators and required roots.');ex[k]=e}p.declaration=a.choice;p.expressions=ex;p.last='Equation submitted'}log(g,p.name+' has finished building.');g.pending=g.pending.filter(j=>j!==i);g.actor=next(g,i,g.pending);if(g.actor<0)settle(g);return}
  if(a.type==='fold'&&l.fold){p.fold=true;p.last='Fold'}else if(a.type==='check'&&l.check)p.last='Check';else if(a.type==='call'&&l.call){take(g,i,l.call);p.last='Call '+l.call}else if(a.type==='raise'&&l.raise){const amount=a.amount===undefined?l.raise:a.amount;if(!Number.isSafeInteger(amount)||amount<l.raise||amount>l.maxRaise)throw Error('Invalid raise amount.');take(g,i,amount);g.current=p.street;g.raiseCount++;p.last='Raise '+amount;g.pending=alive(g).filter(j=>j!==i&&g.players[j].stack>0)}else throw Error('Action unavailable.');log(g,p.name+' · '+p.last);g.pending=g.pending.filter(j=>j!==i);if(alive(g).length===1){settle(g,alive(g)[0]);return}g.actor=next(g,i,g.pending);if(g.actor<0)advance(g)}
-function botAction(g){let p=g.players[g.actor],l=legal(g);if(l.replace)return {type:'replace',op:l.replace[Math.floor(Math.random()*l.replace.length)]};if(l.declare){let b=solve(p);if(!b.low)return {type:'pass'};let low=Math.abs(b.low.value-1),high=Math.abs(b.high.value-20);if(low<.000001&&high<.000001&&Math.random()<.35)return {type:'declare',choice:'swing',low:b.low.tokens,high:b.high.tokens};return low<=high?{type:'declare',choice:'low',low:b.low.tokens}:{type:'declare',choice:'high',high:b.high.tokens}}if(l.raise&&Math.random()<.14)return {type:'raise'};if(l.check)return {type:'check'};return {type:Math.random()<.09?'fold':'call'}}
+// Predict opponent strength from their three public cards, public operators and
+// possible unseen private cards. Never read the actual private card, deck order
+// or secret declarations, even if a player has already submitted.
+const masksByCount=Array.from({length:5},(_,i)=>Array.from({length:16},(_,m)=>m).filter(m=>popcount(m)===i));
+function possibleDistances(publicCards,privateNumber,ops,roots){
+ const ns=[privateNumber,...publicCards.map(c=>c.n)],rs=ns.map(Math.sqrt);
+ let low=Infinity,high=Infinity;
+ for(const perm of np)for(const order of op)for(const mask of masksByCount[roots]||[]){
+  let sum=0,sign=1,term=(mask&1?rs:ns)[perm[0]],valid=true;
+  for(let j=0;j<3;j++){
+   const v=(mask&(1<<(j+1))?rs:ns)[perm[j+1]],operator=ops[order[j]];
+   if(operator==='×')term*=v;
+   else if(operator==='÷'){if(v===0){valid=false;break}term/=v;}
+   else{sum+=sign*term;sign=operator==='+'?1:-1;term=v;}
+  }
+  if(!valid)continue;
+  const value=sum+sign*term;
+  low=Math.min(low,Math.abs(value-1));high=Math.min(high,Math.abs(value-20));
+ }
+ return {low,high};
+}
+const cardKey=c=>c.n*4+COLORS.indexOf(c.color);
+const extreme=(cards,k)=>k==='low'?Math.min(...cards.map(cardKey)):Math.max(...cards.map(cardKey));
+function strategicScores(g,b){
+ const seat=g.actor,own=g.players[seat],lo=Math.abs(b.low.value-1),hi=Math.abs(b.high.value-20);
+ const known=new Set(own.hand.map(c=>cardKey(c)));
+ for(let i=0;i<g.players.length;i++)if(i!==seat)for(const c of g.players[i].hand.slice(1))known.add(cardKey(c));
+ const unseen=COLORS.flatMap(color=>Array.from({length:11},(_,n)=>({n,color}))).filter(c=>!known.has(cardKey(c)));
+ let lowWin=1,highWin=1,lowSweep=1,highSweep=1,swingWin=1;
+ for(const i of alive(g)){
+  if(i===seat)continue;
+  const other=g.players[i],cards=other.hand.slice(1);if(cards.length!==3||!unseen.length)continue;
+  const cache=new Map(),publicLow=extreme(cards,'low'),publicHigh=extreme(cards,'high'),ownLow=extreme(own.hand,'low'),ownHigh=extreme(own.hand,'high');
+  let lWin=0,hWin=0,lSweep=0,hSweep=0,sWin=0;
+  for(const c of unseen){
+   if(!cache.has(c.n))cache.set(c.n,possibleDistances(cards,c.n,other.ops,other.roots));
+   const d=cache.get(c.n);
+   if(!Number.isFinite(d.low)||!Number.isFinite(d.high)){lWin++;hWin++;lSweep++;hSweep++;sWin++;continue}
+   // Targets have different natural scales. Low is usually much easier to hit.
+   // Model opponents as mixed strategies, rather than assuming everyone picks Low.
+   const ql=1/(1+d.low/.5),qh=1/(1+d.high/3);
+   const swing=d.low<.05&&d.high<.5?.16:0;
+   const pl=(1-swing)*(.18+.64*ql/(ql+qh)),ph=1-swing-pl;
+   const lowOther=Math.min(publicLow,cardKey(c)),highOther=Math.max(publicHigh,cardKey(c));
+   const beatL=lo<d.low-1e-9?1:lo>d.low+1e-9?0:ownLow<lowOther?1:ownLow>lowOther?0:.5;
+   const beatH=hi<d.high-1e-9?1:hi>d.high+1e-9?0:ownHigh>highOther?1:ownHigh<highOther?0:.5;
+   lWin+=ph+(pl+swing)*beatL;hWin+=pl+(ph+swing)*beatH;
+   lSweep+=pl*beatL;hSweep+=ph*beatH;
+   const strictL=beatL===1?1:0,strictH=beatH===1?1:0;
+   sWin+=pl*strictL+ph*strictH+swing*strictL*strictH;
+  }
+  const n=unseen.length;lowWin*=lWin/n;highWin*=hWin/n;lowSweep*=lSweep/n;highSweep*=hSweep/n;swingWin*=sWin/n;
+ }
+ return {low:(lowWin+lowSweep)/2,high:(highWin+highSweep)/2,swing:lowWin>=.60&&highWin>=.60&&swingWin>=.40?swingWin*.80:0};
+}
+function selectDeclaration(g,b,random=Math.random){
+ const scores=strategicScores(g,b),options=['low','high'];
+ if(scores.swing>0)options.push('swing');
+ // A soft choice preserves bluffing and prevents deterministic targeting.
+ const best=Math.max(...options.map(k=>scores[k]));
+ const weights=options.map(k=>Math.exp((scores[k]-best)/.14)),sum=weights.reduce((a,v)=>a+v,0);
+ let r=random();
+ for(let i=0;i<options.length;i++){
+  const k=options[i],chance=.90*weights[i]/sum+.10/options.length;r-=chance;if(r<0||i===options.length-1)return k;
+ }
+}
+function botAction(g){let p=g.players[g.actor],l=legal(g);if(l.replace)return {type:'replace',op:l.replace[Math.floor(Math.random()*l.replace.length)]};if(l.declare){let b=solve(p);if(!b.low)return {type:'pass'};const choice=selectDeclaration(g,b);return choice==='swing'?{type:'declare',choice,low:b.low.tokens,high:b.high.tokens}:{type:'declare',choice,[choice]:b[choice].tokens}}if(l.raise&&Math.random()<.14)return {type:'raise'};if(l.check)return {type:'check'};return {type:Math.random()<.09?'fold':'call'}}
 function view(g,seat){let v=clone(g);delete v.deck;delete v.afterReplace;v.players.forEach((p,i)=>{if(i!==seat&&!(g.phase==='settled'&&g.result.show&&!p.fold)){if(p.hand.length)p.hand[0]=null;p.declaration=null;p.expressions=null}});v.legal=g.actor===seat||g.phase==='settled'?legal(g):{};return v}
-return {start,legal,act,botAction,view,expression,solve,settle,deck,COLORS};
+return {start,legal,act,botAction,view,expression,solve,settle,deck,COLORS,strategicScores,selectDeclaration,possibleDistances};
 });
 
