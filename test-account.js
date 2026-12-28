@@ -38,8 +38,8 @@ function jwt(nonce,sub='person-A',extra={}){const enc=o=>Buffer.from(JSON.string
  assert.equal((await req('club-action',{seq:d.game.seq-1,action:{type:'wager',amount:10}},cookie)).status,409);
  r=await req('club-action',{seq:d.game.seq,action:{type:'wager',amount:10},xp:1e9,rp:1e9},cookie);assert.equal(r.status,200);d=r.data;
  if(d.game.phase!=='settled'){r=await req('club-action',{seq:d.game.seq,action:{type:'stand'}},cookie);assert.equal(r.status,200);d=r.data}
- assert.equal(d.game.phase,'settled');assert.equal(d.profile.hands,1);assert.ok(d.profile.xp<=30);
- const xp=d.profile.xp;d=(await req('club-state',{},cookie)).data;assert.equal(d.profile.xp,xp);assert.equal(d.profile.hands,1);
+ assert.equal(d.game.phase,'settled');assert.equal(d.profile.hands,1);assert.ok(d.profile.xp<=30);assert.deepEqual(d.game.result.rewards,{xp:d.profile.xp,rp:d.profile.rp,credits:d.profile.credits-293});
+ const xp=d.profile.xp,reward=d.game.result.rewards;d=(await req('club-state',{},cookie)).data;assert.deepEqual(d.game.result.rewards,reward);assert.equal(d.profile.xp,xp);assert.equal(d.profile.hands,1);
  const remainder=d.game.players[0].stack, before=d.profile.credits;assert.equal(d.profile.tableWallet.chips,remainder);
  const exit=await req('club-leave',{},cookie);assert.equal(exit.status,200);assert.equal(exit.data.cashOut,remainder);assert.equal(exit.data.profile.credits,Math.round((before+remainder/100)*100)/100);assert.equal(exit.data.profile.tableWallet,undefined);
  const exitAgain=await req('club-leave',{},cookie);assert.equal(exitAgain.data.profile.credits,exit.data.profile.credits);

@@ -1,3 +1,7 @@
+## v0.9.4 — Table experience polish
+
+Based on player feedback: card reveal animations now gate action controls, updated totals, hand results, rewards, and progression announcements until the last animated card has finished. Reduced-motion users skip the gate. Table action panels are sticky near the bottom and scroll internally on shorter screens. All six games include a Rules button at the table; Doubt and Equation Showdown have three interactive example questions each. Settled practice hands display actual XP, credit, RP and chip deltas; private rooms show the chip result without progression rewards. Guest and server settlement accounting remains unchanged and rewards cannot be repeated. The lobby uses a balanced three-column desktop and two-column mobile grid.
+
 ## v0.9.3 — Level-up celebrations and God of Gamblers
 
 Guest and cloud practice display a dedicated animated level-up card when a completed hand crosses an XP level, and a rank promotion card whenever earned RP crosses a rank threshold. Simultaneous promotions share a card. Notifications show the new level, XP earned, XP progress and (when relevant) the new rank crest, previous rank and RP earned; dismiss or continue anytime. Private rooms remain unranked. The final rank is now God of Gamblers (formerly Omega), with a custom four-aces and crowned-spade crest. Rank count and RP thresholds remain unchanged.

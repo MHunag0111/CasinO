@@ -290,3 +290,38 @@
 @media(prefers-reduced-motion:no-preference){.progress-notice:not([hidden]){animation:progress-arrive .42s cubic-bezier(.2,.85,.25,1) both}.level-medallion{animation:progress-medallion 1s ease-out both}}
 @keyframes progress-arrive{from{opacity:0;transform:translateY(-18px) scale(.96)}to{opacity:1;transform:none}}
 @keyframes progress-medallion{0%{opacity:.2;transform:scale(.65);box-shadow:0 0 60px #f9d78999}60%{opacity:1;transform:scale(1.08)}100%{transform:none}}
+
+/* Six games, two balanced desktop rows. */
+@media(min-width:761px){.game-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:760px){.game-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.table-header-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+/* Keep actions accessible without covering the entire table on shorter screens. */
+.action-dock{position:sticky;bottom:8px;z-index:12;margin-top:12px;background:var(--panel);border-radius:12px;box-shadow:0 -5px 22px #0004;max-height:48dvh;overflow:auto;overscroll-behavior:contain;border:1px solid var(--line)}
+.action-dock .actions{margin:0;border:0;box-shadow:none;min-height:100px}
+.action-dock:has(.eq-builder) .actions{padding:10px;gap:7px}
+.action-dock .eq-builder{gap:7px}
+.action-dock .eq-builder p{font-size:12px}
+.action-dock .eq-expression{padding:8px}
+.reveal-wait{display:none;position:absolute;inset:0;align-items:center;justify-content:center;color:var(--gold);font-weight:700;pointer-events:none}
+.table-revealing .action-dock .actions,.table-revealing .hand-rewards,.table-revealing .table .result,.table-revealing .table .seat-stack,.table-revealing .table .seat-status,.table-revealing .table .bj-total,.table-revealing .table .pot,.table-revealing .table .eq-revealed,.table-revealing .table .table-center .table-line,.table-revealing .history-panel,.table-revealing .topbar .balance b{visibility:hidden}
+.table-revealing .reveal-wait{display:flex}
+.table-revealing .playing-card.selectable{pointer-events:none}
+.hand-rewards{padding:12px 14px 8px;border-bottom:1px solid var(--line)}
+.hand-rewards>small{font-weight:700;color:var(--gold);display:block;margin-bottom:7px}
+.hand-reward-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.hand-reward-grid>div{background:var(--panel2);padding:8px;border-radius:7px;display:grid;gap:4px;min-width:0}
+.hand-reward-grid span{font-size:11px;color:var(--muted)}
+.hand-reward-grid strong{font-size:15px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.table-rules{display:grid;gap:12px}
+.table-rules .section-head{margin:0}
+.table-rules p{line-height:1.55;margin:0}
+.table-rules h3{font-size:16px;line-height:1.4;margin:0}
+.tutorial-progress{font-size:11px;color:var(--gold);font-weight:700}
+.tutorial-options{display:grid;gap:8px}
+.tutorial-options .btn{justify-content:flex-start;text-align:left}
+.tutorial-options .tutorial-correct{background:#244a32;border-color:#79bc90;color:#b5efd0;opacity:1}
+.tutorial-options .tutorial-wrong{background:#472722;border-color:#c47869;color:#ffc5ba;opacity:1}
+.tutorial-feedback{padding:10px;border-radius:8px;background:var(--panel2);border:1px solid var(--line)}
+.tutorial-feedback p{font-size:13px;margin-top:5px}
+@media(max-width:600px){.action-dock{max-height:44dvh;bottom:4px}.hand-reward-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.table-header-actions .btn{font-size:12px;padding:7px 9px}}
+.modal-card:has(.table-rules){max-height:90dvh;overflow:auto}

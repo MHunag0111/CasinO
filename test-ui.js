@@ -4,7 +4,7 @@ const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('nod
 const nodes=new Map(),events={},jobs=new Map(),data=new Map();let j=0;
 function node(q){if(!nodes.has(q))nodes.set(q,{innerHTML:'',textContent:'',hidden:false,value:'',dataset:{},classList:{add(){},remove(){},toggle(){}},style:{setProperty(){}}});return nodes.get(q);}
 const env={window:{CasinO:E,CasinoCrests:require('./crests.js'),CasinoEconomy:require('./economy.js')},document:{querySelector:node,querySelectorAll:()=>[],documentElement:{style:{setProperty(){}}},addEventListener:(type,cb)=>events[type]=cb},location:{protocol:'file:'},localStorage:{getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)},setTimeout:(f,ms)=>{let id=++j;jobs.set(id,{f,ms});return id},clearTimeout:id=>jobs.delete(id),setInterval:()=>0,clearInterval(){},Math,Date,console,navigator:{}};
-vm.createContext(env);vm.runInContext(fs.readFileSync(__dirname+'/app.js','utf8').replace(/\}\)\(\);\s*$/,'globalThis.testAnimateCards=animateCards;globalThis.testNotifyProgress=notifyProgress;globalThis.testCloudCommand=cloudCommand;globalThis.testProfile=()=>profile;})();'),env);
+vm.createContext(env);vm.runInContext(fs.readFileSync(__dirname+'/app.js','utf8').replace(/\}\)\(\);\s*$/,'globalThis.testAnimateCards=animateCards;globalThis.testMotionEnd=motionEnd;globalThis.testRevealGate=revealGate;globalThis.testNotifyProgress=notifyProgress;globalThis.testCloudCommand=cloudCommand;globalThis.testProfile=()=>profile;})();'),env);
 const html=()=>node('#main').innerHTML;
 const click=(d)=>events.click({target:{closest:()=>({dataset:d,disabled:false})},preventDefault(){}});
 const enter=mode=>{click({start:mode});assert.ok(node('#modal-content').innerHTML.includes('Buy in'));node('#buyInAmount').value='5';node('#buyInConfirm').onclick()};
@@ -14,7 +14,7 @@ assert.ok(html().includes('The table is yours.'));
 click({start:'blackjack'});assert.ok(node('#modal-content').innerHTML.includes('Buy in'));click({buyInPreset:'10'});assert.equal(node('#buyInAmount').value,'10');assert.ok(node('#buyInPreview').textContent.includes('1,000 chips'));node('#buyInCancel').onclick();assert.ok(html().includes('The table is yours.'));assert.equal(JSON.parse(data.get('casino-profile-v050')).credits,300);
 
 for(let mode of ['holdem','blackjack','draw','doubt']){
- enter(mode);assert.ok(html().includes('class="table"'));
+ enter(mode);assert.ok(html().includes('class="table"'));assert.ok(html().includes('data-click="tableRules"'));assert.ok(html().includes('action-dock'));click({click:'tableRules'});assert.ok(node('#modal-content').innerHTML.includes('table-rules'));if(mode==='doubt'){click({tutorialNext:'1'});assert.ok(node('#modal-content').innerHTML.includes('Example 1 / 3'));click({tutorialAnswer:'1'});assert.ok(node('#modal-content').innerHTML.includes('Correct!'));click({tutorialNext:'1'});click({tutorialAnswer:'0'});assert.ok(node('#modal-content').innerHTML.includes('Not quite.'));click({tutorialNext:'1'});click({tutorialAnswer:'1'});assert.ok(node('#modal-content').innerHTML.includes('Back to table'));}click({tutorialClose:'1'});assert.equal(node('#modal').hidden,true);
  let loops=0;while(!html().includes('class="result"')){
   if(++loops>100)throw Error('No result '+mode);
   let act=['wager','stand','check','call','draw','challenge','claim','fold'].find(active);
@@ -24,7 +24,7 @@ for(let mode of ['holdem','blackjack','draw','doubt']){
   else if(act==='draw'){click({card:'2'});assert.ok(html().includes('aria-pressed="true"'));click({act})}
   else click({act});
  }
- click({page:'lobby'});assert.equal(node('#modal').hidden,false);node('#yesModal').onclick();assert.ok(html().includes('Choose a table'));
+ assert.ok(html().includes('Hand rewards'));assert.ok(html().includes('Table chips'));assert.ok(html().includes('XP'));assert.ok(html().includes('Credits'));assert.ok(html().includes('RP'));click({page:'lobby'});assert.equal(node('#modal').hidden,false);node('#yesModal').onclick();assert.ok(html().includes('Choose a table'));
 }
 let p=JSON.parse(data.get('casino-profile-v050'));assert.equal(p.hands,4);assert.equal(Object.keys(p.played).length,4);assert.ok(p.ach.includes('all'));
 // Deterministic equation builder: replay the actual clickable number and operator controls.
@@ -32,7 +32,7 @@ const originalMake=E.make, originalBot=E.botAction;
 E.botAction=g=>g.mode==='equation'&&['bet1','bet2'].includes(g.phase)?{type:E.legal(g).check?'check':'call'}:originalBot(g);
 let eqGame;
 E.make=(...args)=>{eqGame=originalMake(...args);return eqGame};
-enter('equation');
+enter('equation');click({click:'tableRules'});click({tutorialNext:'1'});assert.ok(node('#modal-content').innerHTML.includes('8 ÷ 2 + 3 − 4'));click({tutorialAnswer:'1'});assert.ok(node('#modal-content').innerHTML.includes('Correct!'));click({tutorialNext:'1'});click({tutorialAnswer:'1'});click({tutorialNext:'1'});click({tutorialAnswer:'1'});assert.ok(node('#modal-content').innerHTML.includes('Back to table'));click({tutorialClose:'1'});
 let steps=0;
 while(!html().includes('class="result"')){
  assert.ok(++steps<100,'Equation UI terminates');
@@ -117,6 +117,19 @@ assert.equal(notify({xp:110,rp:100},{xp:130,rp:95}),false);assert.equal(notice.h
 assert.equal(notify({xp:110,rp:30680},{xp:130,rp:30692}),true);
 assert.ok(notice.innerHTML.includes('Rank promoted!'));assert.ok(notice.innerHTML.includes('God of Gamblers'));assert.ok(notice.innerHTML.includes('data-crest-index="93"'));
 click({click:'dismissProgress'});
+// The presentation lock ends after the slowest staggered card completes, not the first.
+const end=env.testMotionEnd([{kind:'flip',start:1000},{kind:'draw',start:1090}],1000);
+assert.equal(end,2050);assert.equal(env.testMotionEnd([],1000),1000);
+const gateClasses=new Set(),actionControl={inert:false};
+env.document.documentElement.classList={toggle:(name,on)=>on?gateClasses.add(name):gateClasses.delete(name)};
+node('#main').querySelector=selector=>selector==='.actions'?actionControl:null;
+env.testRevealGate(Date.now()+950);assert.ok(gateClasses.has('table-revealing'));assert.equal(actionControl.inert,true);
+const beforeLocked=html();click({act:'wager'});assert.equal(html(),beforeLocked);
+env.testRevealGate(0);assert.ok(!gateClasses.has('table-revealing'));assert.equal(actionControl.inert,false);
+assert.ok(css.includes('.action-dock{position:sticky;bottom:8px'));
+assert.ok(css.includes('.table-revealing .table .bj-total'));
+assert.ok(css.includes('@media(min-width:761px){.game-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}'));
+console.log('Table tutorials, reward summary, staggered reveal lock and responsive layout rules passed.');
 // Cloud responses are compared against the current profile, not an untrusted client award.
 (async()=>{
  const before=env.testProfile();

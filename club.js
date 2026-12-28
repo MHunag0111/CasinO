@@ -46,13 +46,13 @@ async function run(key,op,d){
   }
   r.touched=Date.now();
   if(changed){
-   const settle=r.game.phase==='settled'&&r.recorded!==r.game.round,receipt=r.id+':'+r.game.round;
+   const settle=r.game.phase==='settled'&&r.recorded!==r.game.round,receipt=r.id+':'+r.game.round;let rewards=null;
    profile=await A.update(key,p=>{
     if(isNew)C.buyIn(p,r.id,d.buyIn??5);
     C.checkpoint(p,r.id,r.game.players[0].stack);
-    if(settle&&p.lastReceipt!==receipt){P.reward(p,r.game.mode,r.game.result.net[0]||0);p.lastReceipt=receipt}
+    if(settle&&p.lastReceipt!==receipt){const before={xp:p.xp,rp:p.rp,credits:p.credits};P.reward(p,r.game.mode,r.game.result.net[0]||0);rewards={xp:p.xp-before.xp,rp:p.rp-before.rp,credits:Math.round((p.credits-before.credits)*100)/100};p.lastReceipt=receipt}
    });
-   if(settle)r.recorded=r.game.round;
+   if(settle){if(rewards)r.game.result.rewards=rewards;r.recorded=r.game.round;}
   }
   games.set(key,r);
   return {game:E.view(r.game,0),mode:r.game.mode,tableId:r.id,profile};
