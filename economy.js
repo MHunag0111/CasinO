@@ -59,6 +59,22 @@ for(const [n,type] of Object.keys(TYPES).entries()){
  ITEMS.push({id:type+'-arcade',type,family:'arcade',name:'Arcade Royale '+typeSuffix[type],art,secondary,symbol:symbol[type],rarity:n<3?'Epic':'Legendary',source:'arcade',pattern:n%2?'stars':'ornate',price:n<3?400:800,...(type==='felt'?{felt:'#483261',felt2:'#231a36'}:{})});
 }
 const FAMILIES=Object.fromEntries([...legacyFamilies,...themes,['arcade','Arcade Royale']].map(([id,name])=>[id,name]));
+// Seasonal designs are kept separate from regular shop, weekly rotation, cases and arcade.
+const SEASONS=[
+ {id:'christmas2026',name:'Christmas 2026',start:Date.parse('2026-12-28T00:00:00+08:00'),end:Date.parse('2027-01-06T00:00:00+08:00'),names:["Santa's Ace",'Frosted Dice','Mistletoe Royale','The Merry Dealer'],art:['#9b313a','#86cde0','#247451','#b03a43'],secondary:['#143b2d','#1d3850','#721e30','#123827'],symbols:['♠','⚄','❄','✦']},
+ {id:'newyear2027',name:'New Year 2027',start:Date.parse('2026-12-31T00:00:00+08:00'),end:Date.parse('2027-01-11T00:00:00+08:00'),names:['Midnight Royale','Golden Fortune','The Final Countdown','The First Ace'],art:['#47465a','#d4a64f','#b99958','#ffd27c'],secondary:['#14131c','#382c16','#14141d','#16141a'],symbols:['♠','◆','✦','♛']}
+];
+TYPES.title='Player titles';
+const seasonalTypes=['back','chip','frame','title'],seasonalChannels=['gift','shop','challenge','completion'],seasonalGoal=10;
+for(const e of SEASONS){FAMILIES[e.id]=e.name;for(let j=0;j<4;j++)ITEMS.push({id:e.id+'-'+seasonalChannels[j],type:seasonalTypes[j],family:e.id,name:e.names[j],art:e.art[j],secondary:e.secondary[j],symbol:e.symbols[j],rarity:'Legendary',source:'seasonal',seasonal:e.id,channel:seasonalChannels[j],pattern:e.id==='christmas2026'?'snow':'fireworks',price:j===1?200:0})}
+const seasonalActive=(e,at)=>at>=e.start&&at<e.end;
+const seasonalItems=e=>ITEMS.filter(i=>i.seasonal===e.id);
+function seasonalGrant(p,id){if(!p.owned.includes(id))p.owned.push(id)}
+function seasonalComplete(p,e){const list=seasonalItems(e);if(list.slice(0,3).every(i=>p.owned.includes(i.id)))seasonalGrant(p,list[3].id)}
+function seasonalLogin(p,now){for(const e of SEASONS)if(seasonalActive(e,now)){seasonalGrant(p,e.id+'-gift');seasonalComplete(p,e)}}
+function seasonalHand(p,now){for(const e of SEASONS)if(seasonalActive(e,now)){p.seasonal??={};const n=p.seasonal[e.id]=Math.min(seasonalGoal,(p.seasonal[e.id]||0)+1);if(n>=seasonalGoal)seasonalGrant(p,e.id+'-challenge');seasonalComplete(p,e)}}
+function seasonalShop(now=Date.now()){return SEASONS.filter(e=>seasonalActive(e,now)).flatMap(e=>seasonalItems(e).filter(i=>i.channel==='shop'))}
+function seasonalView(p,now=Date.now()){return SEASONS.map(e=>({id:e.id,name:e.name,start:e.start,end:e.end,active:seasonalActive(e,now),progress:p.seasonal?.[e.id]||0,goal:seasonalGoal,items:seasonalItems(e).map(i=>({...i,owned:p.owned.includes(i.id)}))}))}
 const item=id=>ITEMS.find(i=>i.id===id);
 const DAY=86400000, OFFSET=8*3600000, day=now=>Math.floor((now+OFFSET)/DAY), week=now=>Math.floor((day(now)+3)/7);
 const today=(now=Date.now())=>day(now);
@@ -104,6 +120,7 @@ function playArcade(p,game,tier,seq,choice=null,random=Math.random,now=Date.now(
 }
 const structuredCloneJSON=x=>JSON.parse(JSON.stringify(x));
 function ensure(p){p.credits=Math.round((Number(p.credits)||0)*100)/100;p.owned=Array.isArray(p.owned)?p.owned:[];for(const [type,id] of Object.entries(defaults)){if(!p.owned.includes(id))p.owned.push(id);if(!item(p[type])||item(p[type]).type!==type||!p.owned.includes(p[type]))p[type]=id}
+ if(item(p.title)?.type!=='title'||!p.owned.includes(p.title))delete p.title;
  p.boxes={club:0,royal:0,imperial:0,...p.boxes};p.daily=p.daily&&typeof p.daily==='object'?p.daily:{last:-1,cycle:0};p.daily.last=Number.isInteger(p.daily.last)?p.daily.last:-1;p.daily.cycle=Number.isInteger(p.daily.cycle)?Math.max(0,Math.min(6,p.daily.cycle)):0;
  p.missions=p.missions&&typeof p.missions==='object'?p.missions:{day:-1,hands:0,wins:0,modes:[],claimed:[]};p.reveals=Array.isArray(p.reveals)?p.reveals:[];
  if(!p.arcadeTickets||typeof p.arcadeTickets!=='object')p.arcadeTickets={common:1,rare:0,epic:0,legendary:0};
@@ -124,25 +141,26 @@ function weekly(now=Date.now()){let w=week(now);return ITEMS.filter(i=>i.source=
 function buy(p,id,offer='standard',now=Date.now()){ensure(p);const i=item(id);if(!i)throw Error('Unknown cosmetic.');if(p.owned.includes(id))return;
  let cost=i.price;
  if(offer==='deal'){const d=deals(now).find(x=>x.id===id);if(!d)throw Error('This deal has expired. Refresh the shop.');cost=d.price}
+ else if(offer==='seasonal'){if(!seasonalShop(now).some(x=>x.id===id))throw Error('This seasonal cosmetic is unavailable.')}
  else if(offer==='weekly'){if(!weekly(now).some(x=>x.id===id))throw Error('This exclusive is not in the current rotation.')}
  else if(offer!=='standard'||i.source!=='shop')throw Error('This cosmetic must be earned or unlocked during its rotation.');
- if(!Number.isSafeInteger(cost)||cost<0||p.credits<cost)throw Error('Not enough earned credits.');p.credits-=cost;p.owned.push(id)}
+ if(!Number.isSafeInteger(cost)||cost<0||p.credits<cost)throw Error('Not enough earned credits.');p.credits-=cost;p.owned.push(id);for(const e of SEASONS)if(seasonalActive(e,now))seasonalComplete(p,e)}
 function equip(p,id){ensure(p);let i=item(id);if(!i)throw Error('Unknown cosmetic.');if(!p.owned.includes(id))throw Error('Unlock this cosmetic first.');p[i.type]=id}
 const LOGIN=[{credits:20,ticket:'common'},{credits:30,ticket:'common'},{box:'club',ticket:'rare'},{credits:40,ticket:'common'},{credits:50,ticket:'common'},{box:'club',ticket:'rare'},{box:'royal',credits:75,ticket:'epic'}];
-function claimDaily(p,now=Date.now()){ensure(p);if(p.daily.last>=day(now))throw Error('Today’s reward has already been claimed.');let r=LOGIN[p.daily.cycle];p.daily.last=day(now);p.daily.cycle=(p.daily.cycle+1)%LOGIN.length;grant(p,r);return r}
+function claimDaily(p,now=Date.now()){ensure(p);if(p.daily.last>=day(now))throw Error('Today’s reward has already been claimed.');let r=LOGIN[p.daily.cycle];p.daily.last=day(now);p.daily.cycle=(p.daily.cycle+1)%LOGIN.length;grant(p,r);seasonalLogin(p,now);return r}
 const MISSIONS=[{id:'hands',title:'Table regular',desc:'Complete 3 practice hands',goal:3,progress:m=>m.hands,reward:{credits:25,ticket:'common'}},{id:'win',title:'Win a hand',desc:'Finish 1 practice hand ahead',goal:1,progress:m=>m.wins,reward:{credits:20,ticket:'common'}},{id:'modes',title:'Club tour',desc:'Complete hands in 2 different games',goal:2,progress:m=>m.modes.length,reward:{box:'club',ticket:'rare'}}];
 function grant(p,r){if(r.credits)p.credits+=r.credits;if(r.box)p.boxes[r.box]+=(r.count||1);if(r.ticket)ticketGrant(p,r.ticket)}
 function claimMission(p,id,now=Date.now()){let m=dailyState(p,now),task=MISSIONS.find(x=>x.id===id);if(!task||task.progress(m)<task.goal||m.claimed.includes(id))throw Error('Mission reward not available.');m.claimed.push(id);grant(p,task.reward);return task.reward}
-function onHand(p,mode,net,now=Date.now()){let m=dailyState(p,now);m.hands++;if(net>0)m.wins++;if(!m.modes.includes(mode))m.modes.push(mode);if(p.hands%5===0)p.boxes.club++;if(p.hands%25===0)p.boxes.royal++;if(p.hands%100===0)p.boxes.imperial++;arcadeMilestones(p)}
+function onHand(p,mode,net,now=Date.now()){let m=dailyState(p,now);m.hands++;seasonalHand(p,now);if(net>0)m.wins++;if(!m.modes.includes(mode))m.modes.push(mode);if(p.hands%5===0)p.boxes.club++;if(p.hands%25===0)p.boxes.royal++;if(p.hands%100===0)p.boxes.imperial++;arcadeMilestones(p)}
 const BOXES={
  club:{name:'Club Case',desc:'Earned every 5 completed practice hands, through missions and login rewards.',weights:{Rare:70,Epic:25,Legendary:5},fallback:80,art:'#b99154',secondary:'#3b2b19'},
  royal:{name:'Royal Case',desc:'Earned every 25 completed hands and on the seventh login claim.',weights:{Rare:20,Epic:60,Legendary:20},fallback:160,art:'#9c7ce5',secondary:'#37214e'},
  imperial:{name:'Imperial Case',desc:'Earned every 100 completed practice hands.',weights:{Epic:45,Legendary:40,Mythic:15},fallback:300,art:'#e6ba70',secondary:'#55321d'}
 };
-function pool(p,rarity){return ITEMS.filter(i=>i.source!=='weekly'&&i.source!=='arcade'&&i.price>0&&i.rarity===rarity&&!p.owned.includes(i.id))}
+function pool(p,rarity){return ITEMS.filter(i=>i.source!=='weekly'&&i.source!=='arcade'&&i.source!=='seasonal'&&i.price>0&&i.rarity===rarity&&!p.owned.includes(i.id))}
 function boxOdds(p,id){ensure(p);let b=Object.hasOwn(BOXES,id)?BOXES[id]:null;if(!b)return [];let eligible=Object.entries(b.weights).filter(([r])=>pool(p,r).length);let sum=eligible.reduce((s,[,w])=>s+w,0);return sum?eligible.map(([rarity,w])=>({rarity,percent:w/sum*100})):[]}
 function open(p,id,count=1,random=Math.random,now=Date.now()){ensure(p);let b=Object.hasOwn(BOXES,id)?BOXES[id]:null;if(!b||!Number.isInteger(count)||count<1||count>5||p.boxes[id]<count)throw Error('Not enough cases.');let results=[];for(let j=0;j<count;j++){p.boxes[id]--;let odds=boxOdds(p,id),r;if(!odds.length){p.credits+=b.fallback;r={credits:b.fallback}}else{let x=random()*100,rarity=odds.at(-1).rarity;for(let o of odds){x-=o.percent;if(x<0){rarity=o.rarity;break}}let list=pool(p,rarity),i=list[Math.min(list.length-1,Math.floor(random()*list.length))];p.owned.push(i.id);r={item:i.id,rarity:i.rarity}}const ticket={club:'common',royal:'rare',imperial:'legendary'}[id];ticketGrant(p,ticket);r.ticket=ticket;results.push(r);p.reveals.unshift({...r,box:id,at:now})}p.reveals=p.reveals.slice(0,30);return results}
 function snapshot(p,now=Date.now()){ensure(p);dailyState(p,now);return {day:day(now),deals:deals(now),weekly:weekly(now).map(i=>i.id)}}
-return {ITEMS,TYPES,FAMILIES,RARITY,defaults,item,ensure,buyIn,checkpoint,cashOut,claimAllowance,day,today,week,deals,weekly,buy,equip,LOGIN,claimDaily,MISSIONS,claimMission,dailyState,onHand,BOXES,boxOdds,open,snapshot,TICKETS,ARCADE,arcadeOdds,playArcade};
+return {SEASONS,seasonalShop,seasonalView,ITEMS,TYPES,FAMILIES,RARITY,defaults,item,ensure,buyIn,checkpoint,cashOut,claimAllowance,day,today,week,deals,weekly,buy,equip,LOGIN,claimDaily,MISSIONS,claimMission,dailyState,onHand,BOXES,boxOdds,open,snapshot,TICKETS,ARCADE,arcadeOdds,playArcade};
 });
 

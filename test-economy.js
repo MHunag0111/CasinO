@@ -1,11 +1,11 @@
 'use strict';
 const assert=require('node:assert/strict'),C=require('./economy'),P=require('./progression');
-assert.equal(C.ITEMS.length,132);
-assert.equal(Object.keys(C.FAMILIES).length,22);
+assert.equal(C.ITEMS.length,140);
+assert.equal(Object.keys(C.FAMILIES).length,24);
 for(const family of Object.keys(C.FAMILIES)){
  const set=C.ITEMS.filter(i=>i.family===family);
- assert.equal(set.length,6);
- assert.deepEqual(set.map(i=>i.type).sort(),Object.keys(C.TYPES).sort());
+ assert.equal(set.length,set[0].source==='seasonal'?4:6);
+ if(set[0].source!=='seasonal')assert.deepEqual(set.map(i=>i.type).sort(),Object.keys(C.TYPES).filter(t=>t!=='title').sort());
 }
 assert.ok(C.ITEMS.every(i=>Object.hasOwn(C.FAMILIES,i.family)&&Number.isSafeInteger(i.price)));
 const match=P.fresh('Theme test');match.credits=10000;
@@ -32,7 +32,7 @@ C.claimMission(p,'hands');assert.throws(()=>C.claimMission(p,'hands'));C.claimMi
 const results=C.open(p,'club',5,()=>.01);assert.equal(results.length,5);assert.equal(new Set(results.map(x=>x.item)).size,5);assert.equal(p.boxes.club,16);assert.equal(p.reveals.length,5);
 assert.throws(()=>C.open(p,'__proto__',1));assert.throws(()=>C.open(p,'club',6));assert.throws(()=>C.open(p,'club',-1));
 p.owned=C.ITEMS.map(i=>i.id);const c=p.credits;assert.deepEqual(C.open(p,'club',1,()=>.5),[{credits:80,ticket:'common'}]);assert.equal(p.credits,c+80);
-console.log('Economy rules passed: 132 distinct designs across 22 complete families, legacy migration, daily/weekly rotation, non-consecutive login, daily missions, case grants, no duplicate rewards, fixed fallback and validation.');
+console.log('Economy rules passed: 140 distinct designs across 24 families, legacy migration, daily/weekly rotation, non-consecutive login, daily missions, case grants, no duplicate rewards, fixed fallback and validation.');
 
 
 const wallet={credits:10};C.buyIn(wallet,'table',5);assert.equal(wallet.credits,5);assert.equal(wallet.tableWallet.chips,500);assert.throws(()=>C.buyIn(wallet,'other',1));C.checkpoint(wallet,'table',467);assert.equal(C.cashOut(wallet,'table'),467);assert.equal(wallet.credits,9.67);assert.equal(C.cashOut(wallet,'table'),0);assert.equal(wallet.credits,9.67);assert.throws(()=>C.buyIn(wallet,'bad',10));assert.throws(()=>C.buyIn(wallet,'bad',1.5));C.claimAllowance(wallet,0);assert.equal(wallet.credits,14.67);assert.throws(()=>C.claimAllowance(wallet,0));C.claimAllowance(wallet,86400000);assert.equal(wallet.credits,19.67);console.log('Wallet conversions and daily allowance passed.');
@@ -72,3 +72,21 @@ const sourcePlayer=P.fresh();C.claimDaily(sourcePlayer,d0);assert.equal(sourcePl
 sourcePlayer.boxes.club=1;sourcePlayer.boxes.royal=1;sourcePlayer.boxes.imperial=1;
 for(const [box,t] of [['club','common'],['royal','rare'],['imperial','legendary']]){const before=sourcePlayer.arcadeTickets[t],r=C.open(sourcePlayer,box,1,()=>.99)[0];assert.equal(r.ticket,t);assert.equal(sourcePlayer.arcadeTickets[t],before+1);if(r.item)assert.notEqual(C.item(r.item).source,'arcade');}
 console.log('Bonus Arcade: all four games, exact scratch/dice outcomes, exclusive pool, odds, starter/milestone/case tickets and replay protection passed.');
+
+const seasonPlayer=P.fresh('Seasonal'),x=C.SEASONS[0],y=C.SEASONS[1];
+assert.equal(C.seasonalShop(x.start-1).length,0);
+assert.equal(C.seasonalShop(y.start).length,2);
+assert.equal(C.seasonalShop(x.end).length,1);
+assert.equal(C.seasonalShop(y.end).length,0);
+const seasonalOffer=C.seasonalShop(x.start)[0];
+assert.throws(()=>C.buy(seasonPlayer,seasonalOffer.id,'seasonal',x.start-1));
+assert.throws(()=>C.buy(seasonPlayer,seasonalOffer.id,'standard',x.start));
+C.claimDaily(seasonPlayer,x.start);
+C.buy(seasonPlayer,seasonalOffer.id,'seasonal',x.start);
+for(let i=0;i<10;i++)C.onHand(seasonPlayer,'draw',0,x.start);
+assert.ok(C.seasonalView(seasonPlayer,x.end)[0].items.every(i=>i.owned));
+C.equip(seasonPlayer,x.id+'-completion');assert.equal(seasonPlayer.title,x.id+'-completion');
+assert.equal(C.ensure(JSON.parse(JSON.stringify(seasonPlayer))).title,seasonPlayer.title);
+assert.throws(()=>C.buy(P.fresh(),x.id+'-challenge','seasonal',x.start));
+assert.equal(C.deals(x.start).some(d=>C.item(d.id).source==='seasonal'),false);
+console.log('Seasonal boundaries, gift, challenge, exclusive purchase and permanent ownership passed.');
