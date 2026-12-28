@@ -1,3 +1,7 @@
+## v0.9.0 — Practice wallet
+
+Choose a whole-credit buy-in (1–1,000) for solo practice. Each credit converts to 100 fictional chips. On exit, uncommitted chips return to the wallet, including fractional credits. A separate daily 5-credit claim resets at midnight UTC+8. Private rooms retain their existing practice stacks.
+
 ## v0.8.4 — High & Low and dealing motion
 - New solo High & Low practice game: one prediction per hand, ace high, equal-rank push, fixed ten fictional table chips. Guest and signed-in cloud practice are supported. Private rooms and credit wallets are unchanged.
 - Stable card-slot animation now deals each new card, then flips visible cards. Existing hidden cards flip on reveal; Draw Five animates the public replacement count without showing hidden card identities. Reduced motion remains respected.
