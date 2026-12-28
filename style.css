@@ -393,3 +393,16 @@
 .arcade-case-ticket{font-size:10px;color:#dfbb75}
 @media(max-width:850px){.arcade-layout{grid-template-columns:1fr}.arcade-ticket-row{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.arcade-games{grid-template-columns:repeat(2,minmax(0,1fr))}.arcade-scene{min-height:220px;padding:5px}.arcade-wheel-label{transform:translate(-50%,-50%) rotate(var(--angle)) translateY(-72px) rotate(calc(-1 * var(--angle)))}.arcade-dice-row{--die-size:70px;--die-half:35px;gap:32px;min-height:145px}.arcade-mystery-card{height:132px}}
+
+/* Seasonal cosmetic particles in existing table, deck and profile art. */
+.pattern-snow,.pattern-fireworks{position:relative;overflow:hidden}
+.pattern-snow:after,.pattern-fireworks:after{content:'';pointer-events:none;position:absolute;inset:0;border-radius:inherit;background-image:radial-gradient(circle,#fff 0 1px,transparent 2px),radial-gradient(circle,#b8f3ff 0 1.5px,transparent 3px);background-size:29px 37px,47px 53px;animation:seasonSnow 6s linear infinite}
+.pattern-fireworks:after{background-image:radial-gradient(circle,#ffe2a2 0 2px,transparent 4px),repeating-conic-gradient(from 15deg at 70% 35%,#ebbf7055 0deg 2deg,transparent 3deg 35deg);background-size:47px 53px,100% 100%;animation:seasonGlow 3s ease-in-out infinite}
+.seasonal-panel{padding:16px;border:1px solid #92734488;border-radius:16px;margin-block:20px;background:#131a1d}
+.seasonal-title{font-weight:800;color:#ffdc96;animation:seasonGlow 3s ease infinite}
+html[data-seasonal-title=christmas2026] .seasonal-title{color:#bff7ff}
+html[data-frame-pattern=snow] #avatar,html[data-back-pattern=snow] .card.back,html[data-chip-pattern=snow] .chip{animation:seasonGlow 3s ease infinite}
+html[data-frame-pattern=fireworks] #avatar,html[data-back-pattern=fireworks] .card.back,html[data-chip-pattern=fireworks] .chip{animation:seasonGlow 3s ease infinite}
+@keyframes seasonSnow{from{background-position:0 0,0 0}to{background-position:29px 74px,-47px 106px}}
+@keyframes seasonGlow{50%{filter:brightness(1.3);box-shadow:0 0 14px #d5b36c88}}
+@media(prefers-reduced-motion:reduce){.pattern-snow:after,.pattern-fireworks:after,.seasonal-title,html[data-frame-pattern] #avatar,html[data-back-pattern] .card.back,html[data-chip-pattern] .chip{animation:none!important}}
