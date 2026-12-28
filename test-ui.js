@@ -7,11 +7,14 @@ const env={window:{CasinO:E,CasinoCrests:require('./crests.js'),CasinoEconomy:re
 vm.createContext(env);vm.runInContext(fs.readFileSync(__dirname+'/app.js','utf8').replace(/\}\)\(\);\s*$/,'globalThis.testAnimateCards=animateCards;})();'),env);
 const html=()=>node('#main').innerHTML;
 const click=(d)=>events.click({target:{closest:()=>({dataset:d,disabled:false})},preventDefault(){}});
+const enter=mode=>{click({start:mode});assert.ok(node('#modal-content').innerHTML.includes('Buy in'));node('#buyInAmount').value='5';node('#buyInConfirm').onclick()};
 const active=(type)=>[...html().matchAll(/<button\b[^>]*>/g)].find(m=>m[0].includes('data-act="'+type+'"')&&!m[0].includes('disabled'));
 const tick=()=>{let entry=[...jobs].find(([_,job])=>job.ms>=1500&&job.ms<2400);if(!entry)return false;jobs.delete(entry[0]);entry[1].f();return true}
 assert.ok(html().includes('The table is yours.'));
+click({start:'blackjack'});assert.ok(node('#modal-content').innerHTML.includes('Buy in'));click({buyInPreset:'10'});assert.equal(node('#buyInAmount').value,'10');assert.ok(node('#buyInPreview').textContent.includes('1,000 chips'));node('#buyInCancel').onclick();assert.ok(html().includes('The table is yours.'));assert.equal(JSON.parse(data.get('casino-profile-v050')).credits,300);
+
 for(let mode of ['holdem','blackjack','draw','doubt']){
- click({start:mode});assert.ok(html().includes('class="table"'));
+ enter(mode);assert.ok(html().includes('class="table"'));
  let loops=0;while(!html().includes('class="result"')){
   if(++loops>100)throw Error('No result '+mode);
   let act=['wager','stand','check','call','draw','challenge','claim','fold'].find(active);
@@ -29,7 +32,7 @@ const originalMake=E.make, originalBot=E.botAction;
 E.botAction=g=>g.mode==='equation'&&['bet1','bet2'].includes(g.phase)?{type:E.legal(g).check?'check':'call'}:originalBot(g);
 let eqGame;
 E.make=(...args)=>{eqGame=originalMake(...args);return eqGame};
-click({start:'equation'});
+enter('equation');
 let steps=0;
 while(!html().includes('class="result"')){
  assert.ok(++steps<100,'Equation UI terminates');
@@ -49,7 +52,7 @@ while(!html().includes('class="result"')){
  let act=['check','call','fold'].find(active);
  if(act)click({act});else assert.ok(tick(),'Equation bot timer expected');
 }
-assert.equal(eqGame.players.reduce((n,p)=>n+p.stack,0),60);
+assert.equal(eqGame.players.reduce((n,p)=>n+p.stack,0),1500);
 click({page:'lobby'});node('#yesModal').onclick();
 p=JSON.parse(data.get('casino-profile-v050'));assert.equal(p.hands,5);assert.ok(p.ach.includes('all5'));
 E.make=originalMake;E.botAction=originalBot;
@@ -100,7 +103,7 @@ let a=[animationNode(),animationNode()],v=['hidden','card:S2'],k=['seat-1:0','se
 let b=[animationNode(),animationNode(),animationNode()],w=['hidden:draw1','hidden','card:S2'],j=['seat-1:0','seat-1:1','seat-0:0'];animate(b,w,{values:v,keys:k,active:motions},1500,false,j);
 assert.ok(b[0].style.animation.startsWith('club-deal'));assert.ok(b[1].style.animation.startsWith('club-deal'));assert.equal(b[2].style.animation,'none');
 let revealed=[animationNode()];animate(revealed,['card:H14'],{values:['hidden'],active:[]},2000,false);assert.ok(revealed[0].style.animation.startsWith('club-flip'));assert.ok(!revealed[0].classes.has('club-draw-reveal'));
-click({page:'lobby'});assert.ok(html().includes('6 games available'));click({start:'highlow'});assert.ok(html().includes('HIGH & LOW'));assert.ok(active('higher'));assert.ok(active('lower'));click({act:'higher'});assert.ok(html().includes('class="result"'));click({click:'nextHand'});assert.ok(active('higher'));
+click({page:'lobby'});assert.ok(html().includes('6 games available'));enter('highlow');assert.ok(html().includes('HIGH & LOW'));assert.ok(active('higher'));assert.ok(active('lower'));click({act:'higher'});assert.ok(html().includes('class="result"'));click({click:'nextHand'});assert.ok(active('higher'));
 console.log('Stable card groups, hidden opponent replacement, deal-then-flip and High & Low UI passed.');
 
 }
