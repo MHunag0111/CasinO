@@ -1,3 +1,9 @@
+## v0.9.2 — Adaptive table stakes
+
+Solo Blackjack and High & Low recalculate wager limits from the current chip stack each hand. The minimum is approximately 1% (at least 10); the maximum is approximately 20% (at least 100 where affordable), capped by the available balance, rounded to a stake denomination of 10 chips or larger for high balances. Example: 100,000 chips gives a 1,000–20,000 range in increments of 100.
+
+Multiplayer practice and rooms use the smallest stack at the start of each hand to set common stakes. The base unit is 1% of that stack (at least 5 chips); Hold’em uses one/two units for blinds, Hold’em and Draw Five use two/four for early/late raise increments, and Doubt uses one unit for the ante and one to ten units for claim stakes, capped by both players' remaining chips. Equation Showdown uses an ante of 0.5% (at least 1) and a minimum raise increment of twice its ante. All stakes remain fixed during a hand, then adapt for the next hand. Existing raise counts, payout rules and wallet conversions remain unchanged.
+
 ## v0.9.1 — Adjustable wagers
 
 All six tables have a play-chip amount slider. Blackjack and High & Low accept 10–100 in increments of 10, capped by the available stack; High & Low now locks the wager before revealing the first card. Doubt accepts a 1–50 chip claim stake as before. Hold’em and Draw Five accept adjustable bet/raise payments from the existing minimum to the player's remaining stack, with the existing three-raise limit and side pots. Equation Showdown accepts adjustable payments from the minimum to the smallest active effective stack, with two raises per round. Calls, antes, blinds, challenges, double and split remain rule-determined. Shared engine validation covers guest, private rooms and cloud practice.

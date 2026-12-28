@@ -42,3 +42,39 @@ const bj=E.make('blackjack',['A'],[false],80);assert.equal(E.legal(bj).wager,80)
 assert.throws(()=>E.act(bj,0,{type:'wager',amount:90}));assert.throws(()=>E.act(bj,0,{type:'wager',amount:35}));E.act(bj,0,{type:'wager',amount:40});assert.equal(bj.hands[0].bet,40);
 const doubt=E.make('doubt'),da=doubt.actor;assert.throws(()=>E.act(doubt,da,{type:'claim',suit:'S',count:1,stake:51}));E.act(doubt,da,{type:'claim',suit:'S',count:1,stake:37});assert.equal(doubt.claim.stake,37);
 console.log('Custom poker raises, Blackjack wagers and Doubt stakes validated.');
+
+// Stake sizing follows the bankroll instead of a fixed denomination.
+for(const mode of ['blackjack','highlow']){
+ for(const [stack,min,max,step] of [[100,10,100,10],[500,10,100,10],[1000,10,200,10],[10000,100,2000,10],[100000,1000,20000,100]]){
+  const g=E.make(mode,['A'],[false],stack),l=E.legal(g);
+  assert.deepEqual([l.minWager,l.wager,l.wagerStep],[min,max,step]);
+  for(const amount of [min-1,max+step,min+1])assert.throws(()=>E.act(g,0,{type:'wager',amount}));
+  E.act(g,0,{type:'wager',amount:max});
+  while(g.phase!=='settled')E.act(g,0,{type:mode==='highlow'?'higher':'stand'});
+  assert.equal(g.players[0].stack,stack+g.result.net[0]);
+  if(E.legal(g).next){E.start(g);assert.deepEqual(E.legal(g),E.legal(E.make(mode,['A'],[false],g.players[0].stack)))}
+ }
+}
+for(const mode of ['holdem','draw','doubt','equation']){
+ for(let n=0;n<20;n++){
+  const g=E.make(mode,['A','B','C'],[true,true,true],100000);
+  assert.equal(g.stakes.ante,mode==='equation'?500:1000);
+  assert.equal(g.stakes.raise,mode==='equation'?1000:2000);
+  if(mode==='holdem')assert.equal(g.current,2000);
+  if(mode==='doubt'){
+   const l=E.legal(g);assert.deepEqual([l.minStake,l.maxStake],[1000,10000]);
+   assert.throws(()=>E.act(g,g.actor,{type:'claim',suit:'S',count:1,stake:1}));
+  }
+  while(g.phase==='replace')E.act(g,g.actor,E.botAction(g));
+  if(mode!=='doubt'){
+   const l=E.legal(g);assert.ok(l.raise>=1000);assert.throws(()=>E.act(g,g.actor,{type:'raise',amount:2}));
+  }
+  let steps=0;
+  while(g.phase!=='settled'){assert.ok(++steps<100);E.act(g,g.actor,E.botAction(g));assert.ok(g.players.every(p=>Number.isSafeInteger(p.stack)&&p.stack>=0))}
+  assert.equal(g.players.reduce((n,p)=>n+p.stack,0),300000);
+  assert.equal(g.result.net.reduce((a,b)=>a+b,0),0);
+  // Recalculate after a large change, using the smallest shared stack.
+  g.players[0].stack=500;E.start(g);assert.equal(g.stakes.unit,5);
+ }
+}
+console.log('Adaptive stakes: all six modes, 100k stacks, low balances, invalid tiny bets, chip conservation and next-hand rescaling passed.');
