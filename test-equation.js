@@ -31,3 +31,12 @@ assert.deepEqual(r.failed,[2]);assert.deepEqual(r.awards,[4,5,0]);
 r=settlement([['low',{low:{value:2}}],['high',{high:{value:19}}],['swing',{low:{value:1},high:{value:20}}]]);assert.deepEqual(r.awards,[0,0,9]);
 r=settlement([['pass',{}],['pass',{}],['pass',{}]]);assert.deepEqual(r.awards,[3,3,3]);
 console.log('Equation Showdown: '+cases+' complete randomized hands, arithmetic, secrecy, bankroll conservation, Swing and refunds passed.');
+
+
+let variable=E.make('equation',['A','B','C'],[false,false,false]);
+while(variable.phase==='replace')E.act(variable,variable.actor,E.botAction(variable));
+const vi=variable.actor,vl=E.legal(variable),vb=JSON.stringify(variable);
+for(const amount of [1,vl.maxRaise+1,2.5,null]){assert.throws(()=>E.act(variable,vi,{type:'raise',amount}));assert.equal(JSON.stringify(variable),vb)}
+E.act(variable,vi,{type:'raise',amount:7});assert.equal(variable.current,7);assert.equal(variable.players[vi].stack,12);
+while(variable.phase!=='settled')E.act(variable,variable.actor,E.botAction(variable));
+assert.equal(variable.players.reduce((n,p)=>n+p.stack,0),60);

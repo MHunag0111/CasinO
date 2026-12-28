@@ -19,7 +19,7 @@ for(let mode of ['holdem','blackjack','draw','doubt']){
   if(++loops>100)throw Error('No result '+mode);
   let act=['wager','stand','check','call','draw','challenge','claim','fold'].find(active);
   if(!act){assert.ok(tick(),'Bot timer expected');continue}
-  if(act==='wager')click({act,amount:'10'});
+  if(act==='wager'){assert.ok(html().includes('type="range"'));node('#betAmount').value='30';events.input({target:{id:'betAmount',value:'30'}});assert.equal(node('#betAmountValue').textContent,'30 chips');click({act})}
   else if(act==='claim'){node('#bidSuit').value='S';node('#bidCount').value='1';node('#bidStake').value='5';click({act})}
   else if(act==='draw'){click({card:'2'});assert.ok(html().includes('aria-pressed="true"'));click({act})}
   else click({act});
@@ -103,7 +103,7 @@ let a=[animationNode(),animationNode()],v=['hidden','card:S2'],k=['seat-1:0','se
 let b=[animationNode(),animationNode(),animationNode()],w=['hidden:draw1','hidden','card:S2'],j=['seat-1:0','seat-1:1','seat-0:0'];animate(b,w,{values:v,keys:k,active:motions},1500,false,j);
 assert.ok(b[0].style.animation.startsWith('club-deal'));assert.ok(b[1].style.animation.startsWith('club-deal'));assert.equal(b[2].style.animation,'none');
 let revealed=[animationNode()];animate(revealed,['card:H14'],{values:['hidden'],active:[]},2000,false);assert.ok(revealed[0].style.animation.startsWith('club-flip'));assert.ok(!revealed[0].classes.has('club-draw-reveal'));
-click({page:'lobby'});assert.ok(html().includes('6 games available'));enter('highlow');assert.ok(html().includes('HIGH & LOW'));assert.ok(active('higher'));assert.ok(active('lower'));click({act:'higher'});assert.ok(html().includes('class="result"'));click({click:'nextHand'});assert.ok(active('higher'));
+click({page:'lobby'});assert.ok(html().includes('6 games available'));enter('highlow');assert.ok(html().includes('HIGH & LOW'));assert.ok(active('wager'));assert.ok(!active('higher'));node('#betAmount').value='40';click({act:'wager'});assert.ok(active('higher'));assert.ok(active('lower'));click({act:'higher'});assert.ok(html().includes('class="result"'));click({click:'nextHand'});assert.ok(active('wager'));
 console.log('Stable card groups, hidden opponent replacement, deal-then-flip and High & Low UI passed.');
 
 }

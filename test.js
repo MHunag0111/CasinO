@@ -23,10 +23,22 @@ console.log('Passed '+checks.toLocaleString()+' assertions across randomized han
 
 // High & Low: authoritative hidden draw, ace high, strict comparison and push.
 for(const [first,next,choice,net] of [[7,10,'higher',10],[7,2,'lower',10],[7,2,'higher',-10],[7,7,'lower',0],[13,14,'higher',10],[14,2,'lower',10]]){
- const h=E.make('highlow');h.board=[C('S',first)];h.deck=[C('H',next)];
- assert.equal(h.players.length,1);assert.equal(h.pot,10);assert.equal(E.view(h,0).deck,undefined);
+ const h=E.make('highlow');assert.equal(h.board.length,0);assert.equal(h.pot,0);assert.throws(()=>E.act(h,0,{type:'higher'}));assert.throws(()=>E.act(h,0,{type:'wager',amount:110}));h.deck=[C('H',next),C('S',first)];E.act(h,0,{type:'wager',amount:30});
+ assert.equal(h.players.length,1);assert.equal(h.pot,30);assert.equal(E.view(h,0).deck,undefined);
  assert.equal(E.view(h,0).board.length,1);assert.throws(()=>E.act(h,0,{type:'raise'}));
- E.act(h,0,{type:choice});assert.equal(h.phase,'settled');assert.equal(h.result.net[0],net);assert.equal(h.players[0].stack,500+net);assert.equal(h.board.length,2);assert.throws(()=>E.act(h,0,{type:'higher'}));
- E.start(h);assert.equal(h.pot,10);assert.equal(h.board.length,1);
+ E.act(h,0,{type:choice});assert.equal(h.phase,'settled');assert.equal(h.result.net[0],net*3);assert.equal(h.players[0].stack,500+net*3);assert.equal(h.board.length,2);assert.throws(()=>E.act(h,0,{type:'higher'}));
+ E.start(h);assert.equal(h.pot,0);assert.equal(h.board.length,0);
 }
 console.log('High & Low: higher, lower, loss, tie, ace high, hidden deck and replay passed.');
+
+for(const mode of ['holdem','draw']){
+ const g=E.make(mode),i=g.actor,l=E.legal(g),before=JSON.stringify(g);
+ for(const amount of [l.raise-1,l.maxRaise+1,12.5,null,'30']){assert.throws(()=>E.act(g,i,{type:'raise',amount}));assert.equal(JSON.stringify(g),before)}
+ const amount=l.raise+17;E.act(g,i,{type:'raise',amount});assert.equal(g.players[i].stack,JSON.parse(before).players[i].stack-amount);
+ while(g.phase!=='settled')E.act(g,g.actor,E.botAction(g));
+ assert.equal(g.players.reduce((n,p)=>n+p.stack,0),1500);
+}
+const bj=E.make('blackjack',['A'],[false],80);assert.equal(E.legal(bj).wager,80);
+assert.throws(()=>E.act(bj,0,{type:'wager',amount:90}));assert.throws(()=>E.act(bj,0,{type:'wager',amount:35}));E.act(bj,0,{type:'wager',amount:40});assert.equal(bj.hands[0].bet,40);
+const doubt=E.make('doubt'),da=doubt.actor;assert.throws(()=>E.act(doubt,da,{type:'claim',suit:'S',count:1,stake:51}));E.act(doubt,da,{type:'claim',suit:'S',count:1,stake:37});assert.equal(doubt.claim.stake,37);
+console.log('Custom poker raises, Blackjack wagers and Doubt stakes validated.');

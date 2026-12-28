@@ -1,3 +1,7 @@
+## v0.9.1 — Adjustable wagers
+
+All six tables have a play-chip amount slider. Blackjack and High & Low accept 10–100 in increments of 10, capped by the available stack; High & Low now locks the wager before revealing the first card. Doubt accepts a 1–50 chip claim stake as before. Hold’em and Draw Five accept adjustable bet/raise payments from the existing minimum to the player's remaining stack, with the existing three-raise limit and side pots. Equation Showdown accepts adjustable payments from the minimum to the smallest active effective stack, with two raises per round. Calls, antes, blinds, challenges, double and split remain rule-determined. Shared engine validation covers guest, private rooms and cloud practice.
+
 ## v0.9.0 — Practice wallet
 
 Choose a whole-credit buy-in (1–1,000) for solo practice. Each credit converts to 100 fictional chips. On exit, uncommitted chips return to the wallet, including fractional credits. A separate daily 5-credit claim resets at midnight UTC+8. Private rooms retain their existing practice stacks.
@@ -57,17 +61,17 @@ Free service instances can spin down after 15 minutes of inactivity; room state 
 ## Game rules implemented
 ### Texas Hold’em
 - Three seats, 500 fictional chips each. Small/big blind 5/10. Two hole cards and five community cards.
-- Fixed limit: 10-chip bet/raise increments preflop and flop, 20 on turn/river, max three raises each betting round.
+- Minimum bet/raise increments: 10 chips preflop and flop, 20 on turn/river, max three raises each betting round.
 - Check, call, bet/raise, fold; partial-stack all-in calls, side-pot handling and split pots.
-- Standard five-card hand strength, including ace-low straights and kicker comparisons. No unrestricted no-limit raise sizes.
+- Standard five-card hand strength, including ace-low straights and kicker comparisons. Raise payments are bounded by the available stack.
 
 ### Blackjack
-- One player vs dealer, 500 table chips, wagers of 10, 20, 50 or 100 (subject to stack).
+- One player vs dealer, 500 table chips, wagers of 10–100 in increments of 10 (subject to stack).
 - Dealer stands on all 17s. Natural blackjack pays 3:2; even-money wins, pushes, busts.
 - Hit, stand, double on two cards, split once on matching ranks. Split aces receive one card each. No insurance, surrender or re-splits.
 
 ### Draw Five
-- Three seats, 5-chip ante, betting rounds of 10 and 20 chips.
+- Three seats, 5-chip ante, betting rounds with adjustable bets and minimum raise increments of 10 and 20 chips.
 - After the first round, select zero to five cards to exchange. Other players see how many were drawn, not which cards.
 - Standard poker showdown and pot settlement.
 

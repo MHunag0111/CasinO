@@ -32,7 +32,7 @@ function start(g){
  if(g.players.some(p=>p.stack<(['blackjack','highlow'].includes(g.mode)?10:g.mode==='doubt'?6:g.mode==='equation'?1:5)))throw Error('A stack is too low. Open a new table.');
  g.round++;g.seq++;g.dealer=(g.dealer+1)%g.players.length;g.pot=0;g.board=[];g.result=null;g.current=0;g.logs=[];g.pending=[];g.raiseCount=0;resetPlayers(g);g.deck=g.mode==='doubt'?doubtDeck():deck();
  if(g.mode==='equation'){Q.start(g);return;}
- if(g.mode==='highlow'){g.phase='predict';g.actor=0;g.board=[g.deck.pop()];take(g,0,10);log(g,'Predict whether the next card is higher or lower. Equal rank returns the 10 play chips.');return;}
+ if(g.mode==='highlow'){g.phase='wager';g.actor=0;log(g,'Choose your wager before the first card is revealed.');return;}
  if(g.mode==='blackjack'){g.phase='wager';g.actor=0;g.dealerHand=[];g.hands=[];g.activeHand=0;log(g,'Choose your hand wager.');return;}
  if(g.mode==='doubt'){g.phase='claim';g.claim=null;g.history=[];for(let i=0;i<g.players.length;i++){take(g,i,5);g.players[i].hand=g.deck.splice(0,5)}g.actor=around(g,g.dealer,()=>true);log(g,'Each seat contributes 5 chips. Make a claim or challenge.');return;}
  const draw=g.mode==='draw';g.phase=draw?'first':'preflop';const count=draw?5:2;
@@ -81,12 +81,12 @@ function checkPoker(g,last){
  g.actor=around(g,last,(_,i)=>g.pending.includes(i));
 }
 function pokerLegal(g){let p=g.players[g.actor];if(!p||g.phase==='settled')return {};if(g.phase==='drawing')return {draw:true};let call=Math.max(0,g.current-p.street),step=(g.phase==='turn'||g.phase==='river'||g.phase==='second')?20:10;
- return {fold:true,check:call===0,call:call>0?Math.min(call,p.stack):0,raise:g.raiseCount<3&&p.stack>=call+step&&alive(g).some(i=>i!==g.actor&&g.players[i].stack>0)?call+step:0,step,current:g.current};}
+ return {fold:true,check:call===0,call:call>0?Math.min(call,p.stack):0,raise:g.raiseCount<3&&p.stack>=call+step&&alive(g).some(i=>i!==g.actor&&g.players[i].stack>0)?call+step:0,maxRaise:g.raiseCount<3&&p.stack>=call+step&&alive(g).some(i=>i!==g.actor&&g.players[i].stack>0)?p.stack:0,step,current:g.current};}
 function pokerAction(g,i,a){let p=g.players[i],l=pokerLegal(g);if(a.type==='draw'&&l.draw){let idx=a.indices;if(!Array.isArray(idx)||idx.some(j=>!Number.isInteger(j)||j<0||j>=5)||new Set(idx).size!==idx.length)throw Error('Invalid draw');for(let j of idx)p.hand[j]=g.deck.pop();p.drawn=idx.length;p.last=idx.length?'Drew '+idx.length:'Stood pat';log(g,p.name+' '+p.last.toLowerCase()+'.');g.pending=g.pending.filter(j=>j!==i);if(!g.pending.length)advancePoker(g);else g.actor=around(g,i,(_,j)=>g.pending.includes(j));return;}
  if(a.type==='fold'&&l.fold){p.fold=true;p.last='Fold';}
  else if(a.type==='check'&&l.check){p.last='Check';}
  else if(a.type==='call'&&l.call){const n=take(g,i,l.call);p.last=p.stack?'Call '+n:'All-in '+n;}
- else if(a.type==='raise'&&l.raise){take(g,i,l.raise);g.current=p.street;g.raiseCount++;p.last='Raise to '+g.current;g.pending=alive(g).filter(j=>j!==i&&g.players[j].stack>0);}
+ else if(a.type==='raise'&&l.raise){const amount=a.amount===undefined?l.raise:a.amount;if(!Number.isSafeInteger(amount)||amount<l.raise||amount>l.maxRaise)throw Error('Invalid raise amount.');take(g,i,amount);g.current=p.street;g.raiseCount++;p.last='Raise to '+g.current;g.pending=alive(g).filter(j=>j!==i&&g.players[j].stack>0);}
  else throw Error('Action unavailable.');
  log(g,p.name+': '+p.last);g.pending=g.pending.filter(j=>j!==i);checkPoker(g,i);
 }
@@ -110,13 +110,13 @@ function bjAction(g,i,a){const p=g.players[0],l=bjLegal(g);
  else if(a.type==='split'&&l.split){p.stack-=h.bet;g.pot+=h.bet;let c=h.cards.pop(),aces=c.r===14;g.hands.push({cards:[c,g.deck.pop()],bet:h.bet,done:aces,splitAces:aces});h.cards.push(g.deck.pop());h.splitAces=aces;if(aces){h.done=true;finishBJ(g)}else {g.hands.forEach(x=>{if(bjValue(x.cards).total===21)x.done=true});if(g.hands.every(x=>x.done))finishBJ(g);else g.activeHand=g.hands.findIndex(x=>!x.done)}}
  else throw Error('Action unavailable.');
 }
-function highLowAction(g,a){if(!['higher','lower'].includes(a.type))throw Error('Choose higher or lower.');const first=g.board[0],next=g.deck.pop(),delta=next.r-first.r,tie=delta===0,win=!tie&&(a.type==='higher'?delta>0:delta<0),stake=g.pot,award=tie?stake:win?stake*2:0;
+function highLowAction(g,a){if(g.phase==='wager'){let l=legal(g),n=a.amount;if(a.type!=='wager'||!Number.isInteger(n)||n%10||n<10||n>l.wager)throw Error('Invalid wager.');take(g,0,n);g.board=[g.deck.pop()];g.phase='predict';log(g,'Predict higher or lower. Equal rank returns your wager.');return;}if(!['higher','lower'].includes(a.type))throw Error('Choose higher or lower.');const first=g.board[0],next=g.deck.pop(),delta=next.r-first.r,tie=delta===0,win=!tie&&(a.type==='higher'?delta>0:delta<0),stake=g.pot,award=tie?stake:win?stake*2:0;
  g.board.push(next);g.players[0].stack+=award;g.result={title:tie?'Equal rank · Push':win?'Correct prediction!':'Incorrect prediction',awards:[award],net:[award-stake],winners:win?[0]:[],scores:[tie?'Push':win?'Correct':'Incorrect'],show:true};g.pot=0;g.phase='settled';g.actor=-1;log(g,g.result.title);}
-function legal(g){if(g.mode==='equation')return Q.legal(g);if(g.phase==='settled')return {next:g.players.every(p=>p.stack>=(['blackjack','highlow'].includes(g.mode)?10:g.mode==='doubt'?6:g.mode==='equation'?1:5))};return g.mode==='highlow'?{higher:true,lower:true}:g.mode==='blackjack'?bjLegal(g):g.mode==='doubt'?doubtLegal(g):pokerLegal(g);}
+function legal(g){if(g.mode==='equation')return Q.legal(g);if(g.phase==='settled')return {next:g.players.every(p=>p.stack>=(['blackjack','highlow'].includes(g.mode)?10:g.mode==='doubt'?6:g.mode==='equation'?1:5))};return g.mode==='highlow'?(g.phase==='wager'?{wager:Math.min(100,Math.floor(g.players[0].stack/10)*10)}:{higher:true,lower:true}):g.mode==='blackjack'?bjLegal(g):g.mode==='doubt'?doubtLegal(g):pokerLegal(g);}
 function act(g,i,a){if(g.phase==='settled'||i!==g.actor)throw Error('Not your turn.');if(!a||typeof a.type!=='string')throw Error('Invalid action.');if(g.mode==='equation')Q.act(g,i,a);else if(g.mode==='highlow')highLowAction(g,a);else if(g.mode==='blackjack')bjAction(g,i,a);else if(g.mode==='doubt')doubtAction(g,i,a);else pokerAction(g,i,a);g.seq++;}
 function choose(n,k){if(k<0||k>n)return 0;k=Math.min(k,n-k);let t=1;for(let i=1;i<=k;i++)t=t*(n-k+i)/i;return t}
 function tail(N,K,n,k){if(k<=0)return 1;let p=0;for(let x=k;x<=Math.min(n,K);x++)p+=choose(K,x)*choose(N-K,n-x)/choose(N,n);return Math.min(1,p)}
-function botAction(g){if(g.mode==='highlow')return {type:g.board[0].r<8?'higher':'lower'};if(g.mode==='equation')return Q.botAction(g);
+function botAction(g){if(g.mode==='highlow')return g.phase==='wager'?{type:'wager',amount:10}:{type:g.board[0].r<8?'higher':'lower'};if(g.mode==='equation')return Q.botAction(g);
  let i=g.actor,p=g.players[i],l=legal(g),rand=Math.random();
  if(g.mode==='doubt'){let count=s=>p.hand.filter(c=>c.s===s||c.s==='W').length,n=5*(g.players.length-1);let estimate=(s,k)=>tail(45,20-count(s),n,k-count(s));if(g.claim&&l.challenge){let prob=estimate(g.claim.suit,g.claim.count);if(!l.claim||prob<(0.28+rand*.24))return {type:'challenge'}}
   let options=SUITS.map(s=>({s,p:estimate(s,l.min)})).sort((a,b)=>b.p-a.p);let suit=rand<.12?options[rnd(options.length)].s:options[0].s;let countBid=l.min;if(l.min<l.max&&estimate(suit,l.min+1)>.72&&rand<.40)countBid++;
