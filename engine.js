@@ -21,10 +21,10 @@ function players(names,bots){return names.map((name,i)=>({name,bot:!!bots[i],sta
 function log(g,t){g.logs.push(t);if(g.logs.length>36)g.logs.shift();}
 function around(g,start,pred){for(let k=1;k<=g.players.length;k++){let i=(start+k+g.players.length)%g.players.length;if(pred(g.players[i],i))return i}return -1}
 function take(g,i,n){let p=g.players[i];n=Math.max(0,Math.min(p.stack,n));p.stack-=n;p.street+=n;p.total+=n;g.pot+=n;return n}
-function make(mode,names=NAMES,bots=[false,true,true]){
+function make(mode,names=NAMES,bots=[false,true,true],stack=null){
  if(!['holdem','draw','doubt','blackjack','equation','highlow'].includes(mode))throw Error('Invalid game');
  let g={mode,players:players(['blackjack','highlow'].includes(mode)?[names[0]]:names,bots),round:0,dealer:-1,actor:-1,phase:'',pot:0,current:0,board:[],logs:[],result:null,seq:0};
- if(mode==='equation')g.players.forEach(p=>p.stack=20);start(g);return g;
+ if(mode==='equation')g.players.forEach(p=>p.stack=20);if(stack!==null)g.players.forEach(p=>p.stack=stack);start(g);return g;
 }
 function resetPlayers(g){g.players.forEach(p=>Object.assign(p,{hand:[],fold:false,street:0,total:0,last:'',drawn:null}));}
 function start(g){
