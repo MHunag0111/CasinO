@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict'),C=require('./economy'),P=require('./progression');
-assert.equal(C.ITEMS.length,126);
-assert.equal(Object.keys(C.FAMILIES).length,21);
+assert.equal(C.ITEMS.length,132);
+assert.equal(Object.keys(C.FAMILIES).length,22);
 for(const family of Object.keys(C.FAMILIES)){
  const set=C.ITEMS.filter(i=>i.family===family);
  assert.equal(set.length,6);
@@ -31,8 +31,8 @@ let mission=C.dailyState(p);assert.equal(mission.hands,100);assert.equal(mission
 C.claimMission(p,'hands');assert.throws(()=>C.claimMission(p,'hands'));C.claimMission(p,'modes');assert.equal(p.boxes.club,21);
 const results=C.open(p,'club',5,()=>.01);assert.equal(results.length,5);assert.equal(new Set(results.map(x=>x.item)).size,5);assert.equal(p.boxes.club,16);assert.equal(p.reveals.length,5);
 assert.throws(()=>C.open(p,'__proto__',1));assert.throws(()=>C.open(p,'club',6));assert.throws(()=>C.open(p,'club',-1));
-p.owned=C.ITEMS.map(i=>i.id);const c=p.credits;assert.deepEqual(C.open(p,'club',1,()=>.5),[{credits:80}]);assert.equal(p.credits,c+80);
-console.log('Economy rules passed: 126 distinct designs across 21 complete families, legacy migration, daily/weekly rotation, non-consecutive login, daily missions, case grants, no duplicate rewards, fixed fallback and validation.');
+p.owned=C.ITEMS.map(i=>i.id);const c=p.credits;assert.deepEqual(C.open(p,'club',1,()=>.5),[{credits:80,ticket:'common'}]);assert.equal(p.credits,c+80);
+console.log('Economy rules passed: 132 distinct designs across 22 complete families, legacy migration, daily/weekly rotation, non-consecutive login, daily missions, case grants, no duplicate rewards, fixed fallback and validation.');
 
 
 const wallet={credits:10};C.buyIn(wallet,'table',5);assert.equal(wallet.credits,5);assert.equal(wallet.tableWallet.chips,500);assert.throws(()=>C.buyIn(wallet,'other',1));C.checkpoint(wallet,'table',467);assert.equal(C.cashOut(wallet,'table'),467);assert.equal(wallet.credits,9.67);assert.equal(C.cashOut(wallet,'table'),0);assert.equal(wallet.credits,9.67);assert.throws(()=>C.buyIn(wallet,'bad',10));assert.throws(()=>C.buyIn(wallet,'bad',1.5));C.claimAllowance(wallet,0);assert.equal(wallet.credits,14.67);assert.throws(()=>C.claimAllowance(wallet,0));C.claimAllowance(wallet,86400000);assert.equal(wallet.credits,19.67);console.log('Wallet conversions and daily allowance passed.');
@@ -44,3 +44,31 @@ P.reward(progressPlayer,'highlow',-30);assert.equal(progressPlayer.rp,7);assert.
 P.reward(progressPlayer,'highlow',0);assert.equal(progressPlayer.rp,7);assert.equal(progressPlayer.xp,70);
 P.reward(progressPlayer,'highlow',-30);P.reward(progressPlayer,'highlow',-30);assert.equal(progressPlayer.rp,0);assert.equal(progressPlayer.xp,110);
 console.log('Progression outcomes: +12 RP win, -5 RP loss, no RP change on pushes, XP and zero floor verified.');
+
+// Arcade rewards are ticket-limited and persisted exactly once.
+const arcade=P.fresh('Arcade');
+assert.deepEqual(arcade.arcadeTickets,{common:1,rare:0,epic:0,legendary:0});
+const startCredits=arcade.credits;
+const spin=C.playArcade(arcade,'wheel','common',0,null,()=>0);
+assert.deepEqual(spin.reward,{credits:10});
+assert.equal(arcade.credits,startCredits+10);assert.equal(arcade.arcadeTickets.common,0);
+assert.deepEqual(C.playArcade(arcade,'wheel','common',0,null,()=>.99),spin);
+assert.equal(arcade.credits,startCredits+10);assert.equal(arcade.arcadeHistory.length,1);
+assert.throws(()=>C.playArcade(arcade,'wheel','common',1));assert.throws(()=>C.playArcade(arcade,'__proto__','common',1));
+assert.throws(()=>C.playArcade(arcade,'wheel','__proto__',1));assert.throws(()=>C.playArcade(arcade,'wheel','common',99));
+C.ensure(arcade);assert.equal(arcade.arcadeTickets.common,0);
+arcade.arcadeTickets.rare=1;const scratch=C.playArcade(arcade,'scratch','rare',1,null,()=>.8);
+assert.equal(scratch.tiles.length,9);assert.equal(scratch.tiles.filter(x=>x===scratch.index).length,3);
+for(let i=0;i<4;i++)if(i!==scratch.index)assert.equal(scratch.tiles.filter(x=>x===i).length,2);
+arcade.arcadeTickets.epic=2;assert.throws(()=>C.playArcade(arcade,'mystery','epic',2,3));
+const mystery=C.playArcade(arcade,'mystery','epic',2,1,()=>.99);assert.equal(mystery.choice,1);assert.equal(C.item(mystery.reward.item).source,'arcade');assert.equal(C.item(mystery.reward.item).rarity,'Epic');
+arcade.arcadeTickets.legendary=1;const dice=C.playArcade(arcade,'dice','legendary',3,null,()=>.99);assert.deepEqual(dice.dice,[6,6]);assert.equal(dice.index,3);assert.equal(C.item(dice.reward.item).rarity,'Legendary');
+const exclusives=C.ITEMS.filter(i=>i.source==='arcade');assert.equal(exclusives.length,6);
+const locked=exclusives.find(i=>!arcade.owned.includes(i.id));assert.throws(()=>C.buy(arcade,locked.id));arcade.owned=[...new Set([...arcade.owned,...exclusives.map(i=>i.id)])];
+assert.deepEqual(C.playArcade(arcade,'wheel','epic',4,null,()=>.99).reward,{credits:260});
+for(const g of Object.keys(C.ARCADE))for(const t of Object.keys(C.TICKETS))assert.ok(Math.abs(C.arcadeOdds(g,t).reduce((a,x)=>a+x.percent,0)-100)<1e-8);
+const rankPlayer=P.fresh();rankPlayer.rp=99;P.reward(rankPlayer,'draw',1);assert.equal(rankPlayer.arcadeTickets.rare,1);P.reward(rankPlayer,'draw',-1);rankPlayer.rp=99;P.reward(rankPlayer,'draw',1);assert.equal(rankPlayer.arcadeTickets.rare,1);
+const sourcePlayer=P.fresh();C.claimDaily(sourcePlayer,d0);assert.equal(sourcePlayer.arcadeTickets.common,2);
+sourcePlayer.boxes.club=1;sourcePlayer.boxes.royal=1;sourcePlayer.boxes.imperial=1;
+for(const [box,t] of [['club','common'],['royal','rare'],['imperial','legendary']]){const before=sourcePlayer.arcadeTickets[t],r=C.open(sourcePlayer,box,1,()=>.99)[0];assert.equal(r.ticket,t);assert.equal(sourcePlayer.arcadeTickets[t],before+1);if(r.item)assert.notEqual(C.item(r.item).source,'arcade');}
+console.log('Bonus Arcade: all four games, exact scratch/dice outcomes, exclusive pool, odds, starter/milestone/case tickets and replay protection passed.');

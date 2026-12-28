@@ -57,12 +57,12 @@ click({page:'lobby'});node('#yesModal').onclick();
 p=JSON.parse(data.get('casino-profile-v050'));assert.equal(p.hands,5);assert.ok(p.ach.includes('all5'));assert.equal(node('#progressNotice').hidden,false);assert.ok(node('#progressNotice').innerHTML.includes('Level up!'));assert.ok(node('#progressNotice').innerHTML.includes('<strong>2</strong>'));click({click:'dismissProgress'});assert.equal(node('#progressNotice').hidden,true);
 E.make=originalMake;E.botAction=originalBot;
 console.log('Equation builder integration passed: number/operator clicks, root selection, Swing submission and five-game achievement.');
-click({page:'collection'});assert.ok(html().includes('Table themes'));assert.ok(html().includes(' / 126'));assert.equal((html().match(/class="cosmetic-tile"/g)||[]).length,126);
+click({page:'collection'});assert.ok(html().includes('Table themes'));assert.ok(html().includes(' / 132'));assert.equal((html().match(/class="cosmetic-tile"/g)||[]).length,132);
 events.change({target:{id:'collectionFamily',value:'nebula'}});
 assert.equal((html().match(/class="cosmetic-tile"/g)||[]).length,6);
 assert.ok(html().includes('Nebula Night Burst'));
 click({collectionFilter:'chip'});assert.equal((html().match(/class="cosmetic-tile"/g)||[]).length,1);
-events.change({target:{id:'collectionFamily',value:'all'}});click({collectionFilter:'all'});assert.equal((html().match(/class="cosmetic-tile"/g)||[]).length,126);
+events.change({target:{id:'collectionFamily',value:'all'}});click({collectionFilter:'all'});assert.equal((html().match(/class="cosmetic-tile"/g)||[]).length,132);
 click({page:'shop'});assert.ok(html().includes('Daily deals'));assert.ok(html().includes('Weekly exclusives'));
 click({buy:'ivory',offer:'standard'});assert.equal(node('#modal').hidden,false);node('#yesModal').onclick();p=JSON.parse(data.get('casino-profile-v050'));assert.equal(p.back,'ivory');
 click({page:'daily'});assert.ok(html().includes('Seven-claim calendar'));click({daily:'1'});p=JSON.parse(data.get('casino-profile-v050'));assert.equal(p.daily.cycle,1);let afterDaily=p.credits;click({daily:'1'});assert.equal(JSON.parse(data.get('casino-profile-v050')).credits,afterDaily);
@@ -132,6 +132,13 @@ assert.ok(css.includes('@media(min-width:761px){.game-grid{grid-template-columns
 console.log('Table tutorials, reward summary, staggered reveal lock and responsive layout rules passed.');
 // Cloud responses are compared against the current profile, not an untrusted client award.
 (async()=>{
+ const ap=env.testProfile();ap.arcadeTickets.common=4;
+ click({page:'arcade'});if(!node('#modal').hidden)node('#yesModal').onclick();assert.ok(html().includes('Bonus Arcade'));assert.ok(html().includes('Lucky Wheel'));assert.ok(html().includes('Reward chances'));
+ click({arcadePlay:'1'});await Promise.resolve();await Promise.resolve();click({arcadeReveal:'1'});assert.ok(html().includes('REWARD ADDED'));
+ click({arcadeGame:'scratch'});click({arcadePlay:'1'});await Promise.resolve();await Promise.resolve();for(let i=0;i<9;i++)click({arcadeScratch:String(i)});assert.ok(html().includes('REWARD ADDED'));
+ click({arcadeGame:'mystery'});click({arcadeChoice:'2'});await Promise.resolve();await Promise.resolve();click({arcadeReveal:'1'});assert.ok(html().includes('REVEALED'));
+ click({arcadeGame:'dice'});click({arcadePlay:'1'});await Promise.resolve();await Promise.resolve();click({arcadeReveal:'1'});assert.ok(html().includes('Dice total:'));assert.ok(html().includes('REWARD ADDED'));assert.equal(ap.arcadeTickets.common,0);assert.equal(ap.arcadeHistory.length,4);
+ console.log('Bonus Arcade UI: navigation, spin, nine scratch tiles, card choice, dice and receipt reveal passed.');
  const before=env.testProfile();
  const threshold=before.xp<100?100:210;
  const updated={...before,xp:Math.max(before.xp+30,threshold),rp:before.rp+12,hands:before.hands+1};

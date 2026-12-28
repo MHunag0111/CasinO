@@ -16,6 +16,7 @@ async function run(key,op,d){
   if(op==='club-allowance'){let reward;const profile=await A.update(key,p=>{reward=C.claimAllowance(p)});return {profile,reward}}
   if(op==='club-daily'){let reward;const profile=await A.update(key,p=>{reward=C.claimDaily(p)});return {profile,reward}}
   if(op==='club-mission'){let reward;const profile=await A.update(key,p=>{reward=C.claimMission(p,d.id)});return {profile,reward}}
+  if(op==='club-arcade'){let receipt;const profile=await A.update(key,p=>{receipt=C.playArcade(p,d.game,d.tier,d.seq,d.choice??null,()=>crypto.randomInt(0,1000000)/1000000)});return {profile,receipt}}
   if(op==='club-open'){let rewards;const profile=await A.update(key,p=>{rewards=C.open(p,d.id,d.count,()=>crypto.randomInt(0,1000000)/1000000)});return {profile,rewards}}
   if(op==='club-name'){if(typeof d.name!=='string'||!d.name.trim())fail('Enter a display name');return {profile:await A.update(key,p=>p.name=d.name.trim().slice(0,18))}}
   // A restart or expired table returns the last persisted uncommitted balance.
