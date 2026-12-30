@@ -4,7 +4,7 @@ const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('nod
 const nodes=new Map(),events={},jobs=new Map(),data=new Map();let j=0;
 function node(q){if(!nodes.has(q))nodes.set(q,{innerHTML:'',textContent:'',hidden:false,value:'',dataset:{},classList:{add(){},remove(){},toggle(){}},style:{setProperty(){}}});return nodes.get(q);}
 const env={window:{CasinO:E,CasinoCrests:require('./crests.js'),CasinoEconomy:require('./economy.js')},document:{querySelector:node,querySelectorAll:()=>[],documentElement:{style:{setProperty(){}}},addEventListener:(type,cb)=>events[type]=cb},location:{protocol:'file:'},localStorage:{getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)},setTimeout:(f,ms)=>{let id=++j;jobs.set(id,{f,ms});return id},clearTimeout:id=>jobs.delete(id),setInterval:()=>0,clearInterval(){},Math,Date,console,navigator:{}};
-vm.createContext(env);vm.runInContext(fs.readFileSync(__dirname+'/app.js','utf8').replace(/\}\)\(\);\s*$/,'globalThis.testAnimateCards=animateCards;globalThis.testMotionEnd=motionEnd;globalThis.testRevealGate=revealGate;globalThis.testNotifyProgress=notifyProgress;globalThis.testCloudCommand=cloudCommand;globalThis.testProfile=()=>profile;globalThis.testDiceArt=diceArt;})();'),env);
+vm.createContext(env);vm.runInContext(fs.readFileSync(__dirname+'/app.js','utf8').replace(/\}\)\(\);\s*$/,'globalThis.testAnimateCards=animateCards;globalThis.testMotionEnd=motionEnd;globalThis.testRevealGate=revealGate;globalThis.testNotifyProgress=notifyProgress;globalThis.testCloudCommand=cloudCommand;globalThis.testProfile=()=>profile;globalThis.testDiceArt=diceArt;globalThis.testDeckDesign=deckDesign;globalThis.testCosmeticArt=cosmeticArt;globalThis.testCard=card;})();'),env);
 const html=()=>node('#main').innerHTML;
 const click=(d)=>events.click({target:{closest:()=>({dataset:d,disabled:false})},preventDefault(){}});
 const enter=mode=>{click({start:mode});assert.ok(node('#modal-content').innerHTML.includes('Buy in'));node('#buyInAmount').value='5';node('#buyInConfirm').onclick()};
@@ -65,6 +65,18 @@ click({collectionFilter:'chip'});assert.equal((html().match(/class="cosmetic-til
 events.change({target:{id:'collectionFamily',value:'all'}});click({collectionFilter:'all'});assert.equal((html().match(/class="cosmetic-tile"/g)||[]).length,140);
 click({page:'shop'});assert.ok(html().includes('Daily deals'));assert.ok(html().includes('Weekly exclusives'));
 click({buy:'ivory',offer:'standard'});assert.equal(node('#modal').hidden,false);node('#yesModal').onclick();p=JSON.parse(data.get('casino-profile-v050'));assert.equal(p.back,'ivory');
+// All existing deck IDs provide a matching face, with accessible ink on both paper stops.
+const eco=env.window.CasinoEconomy;
+function luminance(hex){const rgb=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);return .2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2]}
+const contrast=(a,b)=>(Math.max(luminance(a),luminance(b))+.05)/(Math.min(luminance(a),luminance(b))+.05);
+const deckItems=eco.ITEMS.filter(i=>i.type==='back'),palettes=new Set();
+for(const i of deckItems){const style=env.testDeckDesign(i);palettes.add(style['--face-paper']+style['--face-paper2']);for(const ink of ['--face-ink','--face-red'])for(const paper of ['--face-paper','--face-paper2'])assert.ok(contrast(style[ink],style[paper])>=4.5,i.id+' '+ink);const art=env.testCosmeticArt(i);assert.ok(art.includes('cosmetic-ornament'));assert.ok(art.includes('deck-preview-front'));assert.ok(art.includes('deck-pattern-'+i.pattern));}
+assert.equal(palettes.size,deckItems.length);
+click({page:'lobby'});assert.ok(html().includes('data-deck="ivory"'));assert.ok(html().includes('data-chip="chip-classic"'));assert.ok(html().includes('hero-deck-back'));assert.ok(html().includes('court-suit'));
+const player=env.testProfile(),savedChip=player.chip;player.owned.push('chip-nebula');eco.equip(player,'chip-nebula');click({page:'lobby'});assert.ok(html().includes('data-chip="chip-nebula"'));eco.equip(player,savedChip);player.owned=player.owned.filter(x=>x!=='chip-nebula');
+const face=env.testCard({id:'H13',s:'H',r:13},{large:true});assert.ok(face.includes('deck-face'));assert.ok(face.includes('red'));assert.ok(face.includes('♥'));assert.ok(env.testCard(null).includes('back'));assert.ok(!env.testCard(null).includes('deck-face'));
+click({page:'collection'});click({cosmeticPreview:'ivory'});assert.ok(node('#modal-content').innerHTML.includes('Front & back equipped together'));assert.ok(node('#modal-content').innerHTML.includes('deck-preview-front'));node('#closeCosmetic').onclick();
+console.log('Coordinated decks: all face palettes, contrast, dual preview, live equipped hero card/chip and hidden back passed.');
 click({page:'daily'});assert.ok(html().includes('Seven-claim calendar'));click({daily:'1'});p=JSON.parse(data.get('casino-profile-v050'));assert.equal(p.daily.cycle,1);let afterDaily=p.credits;click({daily:'1'});assert.equal(JSON.parse(data.get('casino-profile-v050')).credits,afterDaily);
 click({page:'cases'});assert.ok(html().includes('Club Case'));assert.ok(p.boxes.club>=1);click({openCase:'club',count:'1'});p=JSON.parse(data.get('casino-profile-v050'));assert.equal(p.reveals.length,1);
 click({page:'collection'});click({collectionFilter:'chip'});assert.ok(html().includes('Gold Standard'));

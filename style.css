@@ -406,3 +406,58 @@ html[data-frame-pattern=fireworks] #avatar,html[data-back-pattern=fireworks] .ca
 @keyframes seasonSnow{from{background-position:0 0,0 0}to{background-position:29px 74px,-47px 106px}}
 @keyframes seasonGlow{50%{filter:brightness(1.3);box-shadow:0 0 14px #d5b36c88}}
 @media(prefers-reduced-motion:reduce){.pattern-snow:after,.pattern-fireworks:after,.seasonal-title,html[data-frame-pattern] #avatar,html[data-back-pattern] .card.back,html[data-chip-pattern] .chip{animation:none!important}}
+
+/* Coordinated deck faces. Existing card-back backgrounds and reveal covers stay intact. */
+.deck-face,.hero-card.deck-face:nth-child(n){
+ background:radial-gradient(ellipse at 28% 18%,var(--face-paper),var(--face-paper2));
+ border-color:var(--face-trim);color:var(--face-ink);isolation:isolate;
+}
+.deck-face.red,.hero-card.deck-face.red:nth-child(n){color:var(--face-red)}
+.deck-face.wild{color:var(--face-ink)}
+.deck-face::before{
+ content:"";position:absolute;inset:3px;border:1px solid var(--face-detail);border-radius:inherit;pointer-events:none;opacity:.76;z-index:-1;
+ background:radial-gradient(ellipse at center,transparent 36%,var(--face-detail) 37% 38%,transparent 39%),repeating-linear-gradient(45deg,transparent 0 9px,var(--face-detail) 9px 10px,transparent 10px 19px);
+}
+.deck-face.deck-pattern-lattice::before{background:repeating-linear-gradient(45deg,transparent 0 9px,var(--face-detail) 9px 10px),repeating-linear-gradient(-45deg,transparent 0 9px,var(--face-detail) 9px 10px);opacity:.23}
+.deck-face.deck-pattern-ornate::before{background:repeating-conic-gradient(from 15deg at 50% 50%,transparent 0deg 24deg,var(--face-detail) 24deg 26deg,transparent 26deg 30deg);opacity:.38;border-style:double;border-width:3px}
+.deck-face.deck-pattern-rays::before{background:repeating-conic-gradient(from 12deg,transparent 0deg 18deg,var(--face-detail) 18deg 20deg);opacity:.32}
+.deck-face.deck-pattern-waves::before{background:repeating-radial-gradient(ellipse at 20% 20%,transparent 0 8px,var(--face-detail) 8px 9px);opacity:.34}
+.deck-face.deck-pattern-diamond::before{background:repeating-linear-gradient(45deg,transparent 0 12px,var(--face-detail) 12px 13px),repeating-linear-gradient(-45deg,transparent 0 12px,var(--face-detail) 12px 13px);opacity:.34}
+.deck-face.deck-pattern-stars::before,.deck-face.deck-pattern-snow::before{background:radial-gradient(circle at 15% 20%,var(--face-detail) 0 1px,transparent 2px),radial-gradient(circle at 75% 68%,var(--face-detail) 0 1px,transparent 2px);background-size:17px 23px,23px 27px;opacity:.7}
+.deck-face.deck-pattern-fireworks::before{background:repeating-conic-gradient(from 15deg at 75% 20%,transparent 0deg 24deg,var(--face-detail) 24deg 26deg,transparent 26deg 30deg);opacity:.4}
+.deck-face .corner{position:relative;z-index:2;text-shadow:0 0 3px var(--face-paper)}
+.deck-face .suit{z-index:1;text-shadow:0 1px 0 var(--face-paper)}
+.deck-face .court-suit::before{content:"";position:absolute;inset:-11% -22%;border:1px solid var(--face-detail);border-radius:42% 42% 46% 46%;transform:rotate(45deg);z-index:-1}
+.cards.small .deck-face::before{inset:2px;border-width:1px}
+.cards.small .deck-face .court-suit::before{display:none}
+.playing-card.deck-face.selectable{border-color:var(--face-trim)}
+/* Equation card color is a tie-breaker, so retain the four original color fills. */
+.equation-card{box-shadow:inset 0 0 0 2px var(--face-detail),0 5px 9px #0005}
+/* The banner displays the equipped pair and the equipped chip, not stock artwork. */
+.hero-card.deck-face{display:flex;flex-direction:column;justify-content:space-between;text-align:left;padding:10px;overflow:hidden}
+.hero-card.deck-face .corner{position:relative;top:auto;left:auto;transform:none;font:700 21px/1 Georgia;align-self:flex-start}
+.hero-card.deck-face .corner.bottom{align-self:flex-end;transform:rotate(180deg)}
+.hero-card.deck-face .suit{font-size:59px;line-height:1}
+.hero-card.hero-deck-back:nth-child(3){background:var(--back-pattern),linear-gradient(145deg,var(--back),var(--back2));border-color:#bba16d;color:#d5bb7e}
+.hero-card.hero-deck-back::before{content:"";position:absolute;inset:8px;border:1px solid #d8c18c99;border-radius:5px}
+.hero-card.hero-deck-back span{font-size:48px}
+.hero-chip{background:radial-gradient(circle at 35% 25%,var(--chip-color),var(--chip-dark) 70%);border-color:var(--chip-color);outline-color:var(--chip-color);color:#fff2cf;box-shadow:0 8px 15px #0008,inset 0 0 0 2px #ffffff48}
+:root[data-chip-pattern="waves"] .hero-chip{border-style:double}
+:root[data-chip-pattern="diamond"] .hero-chip{border-style:dotted}
+:root[data-chip-pattern="stars"] .hero-chip{box-shadow:0 8px 15px #0008,inset 0 0 0 2px #fff7,0 0 13px var(--chip-color)}
+:root[data-back-pattern="snow"]{--back-pattern:radial-gradient(circle at 20% 24%,#fff8 0 1px,transparent 2px),radial-gradient(circle at 70% 65%,#d1f9ff9c 0 1px,transparent 2px)}
+:root[data-back-pattern="fireworks"]{--back-pattern:radial-gradient(circle at 25% 27%,#ffe2a2a0 0 1px,transparent 2px),repeating-conic-gradient(from 15deg at 70% 35%,#ebbf7030 0deg 2deg,transparent 3deg 35deg)}
+/* Retain the original back preview; place its new coordinated face alongside it. */
+.cosmetic-art.deck-set-art{display:flex;align-items:center;justify-content:center;gap:3px}
+.deck-set-art .cosmetic-ornament{flex:none;transform:rotate(-10deg);z-index:1}
+.deck-preview-front{position:relative;display:flex;flex-direction:column;justify-content:space-between;flex:none;width:56px;height:80px;border:1px solid var(--face-trim);border-radius:6px;box-shadow:0 6px 12px #0007;transform:rotate(9deg);padding:5px;text-align:left;font-family:Georgia,serif;overflow:hidden;z-index:1}
+.deck-preview-front .corner{font-size:14px;font-weight:700;line-height:1}
+.deck-preview-front .corner.bottom{align-self:flex-end;transform:rotate(180deg)}
+.deck-preview-front .suit{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:30px;line-height:1}
+.deck-set-art.ca-large{gap:24px}
+.deck-set-art.ca-large .deck-preview-front{scale:1.55}
+.reward-history-row .deck-set-art,.arcade-result .deck-set-art{gap:0}
+.reward-history-row .deck-set-art .deck-preview-front,.arcade-result .deck-set-art .deck-preview-front{display:none}
+.reveal-card .deck-set-art{gap:0}
+.reveal-card .deck-set-art .cosmetic-ornament,.reveal-card .deck-set-art .deck-preview-front{width:44px;height:66px}
+@media(max-width:520px){.cosmetic-art.deck-set-art:not(.ca-large){gap:0}.deck-set-art:not(.ca-large) .cosmetic-ornament,.deck-set-art:not(.ca-large) .deck-preview-front{width:43px;height:66px}}

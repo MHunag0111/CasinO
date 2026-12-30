@@ -1,3 +1,7 @@
+## v0.10.2 — Matching deck sets
+
+Every existing card-back cosmetic now includes a coordinated face design, with catalog-derived ink and paper palettes, patterns and court-card embellishments. Card sets equip together with their original IDs, ownership, prices and rarities. The lobby banner reflects the equipped card set and chip. Collection previews show both sides. Equation Showdown retains the four game-significant color fills.
+
 ## v0.10.1 — 3D Lucky Dice
 
 Each die now has six permanent pip faces with correct opposite sides, a 2.5-second staggered 3D tumble with diminishing bounces, and no outlined dice glyphs or question-mark placeholders. The landed faces match the existing reward receipt; reduced-motion and skip controls remain available. No changes to the economy or dice odds.
