@@ -1,3 +1,7 @@
+## v0.10.3 — Lobby chip emblem
+
+The banner chip always displays the CasinO C, retaining its equipped color, finish and edge pattern, including seasonal chips.
+
 ## v0.10.2 — Matching deck sets
 
 Every existing card-back cosmetic now includes a coordinated face design, with catalog-derived ink and paper palettes, patterns and court-card embellishments. Card sets equip together with their original IDs, ownership, prices and rarities. The lobby banner reflects the equipped card set and chip. Collection previews show both sides. Equation Showdown retains the four game-significant color fills.
