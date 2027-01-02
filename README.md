@@ -1,3 +1,7 @@
+## v0.10.5 — Varied case rewards
+
+Cases with eligible cosmetics still grant a cosmetic plus one ticket of randomly selected rarity. After that pool is exhausted, cases grant credits only (50%), tickets only (20%, 1–3 of the same randomly drawn tier), or both (30%, 1–2 tickets). Uniform whole-credit ranges: Club 40–160, Royal 80–320, Imperial 150–600. Ticket rarity weights are shown in each case's details. The expected credit amount remains equal to the old fixed fallback. Ownership and existing reward history are unchanged.
+
 ## v0.10.4 — Case reveal continuity
 
 Each reward card is updated in place when first revealed. Revealing another card, revealing all, or skipping remaining animations no longer rebuilds the grid or replays previously revealed cards.

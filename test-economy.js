@@ -31,8 +31,8 @@ let mission=C.dailyState(p);assert.equal(mission.hands,100);assert.equal(mission
 C.claimMission(p,'hands');assert.throws(()=>C.claimMission(p,'hands'));C.claimMission(p,'modes');assert.equal(p.boxes.club,21);
 const results=C.open(p,'club',5,()=>.01);assert.equal(results.length,5);assert.equal(new Set(results.map(x=>x.item)).size,5);assert.equal(p.boxes.club,16);assert.equal(p.reveals.length,5);
 assert.throws(()=>C.open(p,'__proto__',1));assert.throws(()=>C.open(p,'club',6));assert.throws(()=>C.open(p,'club',-1));
-p.owned=C.ITEMS.map(i=>i.id);const c=p.credits;assert.deepEqual(C.open(p,'club',1,()=>.5),[{credits:80,ticket:'common'}]);assert.equal(p.credits,c+80);
-console.log('Economy rules passed: 140 distinct designs across 24 families, legacy migration, daily/weekly rotation, non-consecutive login, daily missions, case grants, no duplicate rewards, fixed fallback and validation.');
+p.owned=C.ITEMS.map(i=>i.id);const c=p.credits;assert.deepEqual(C.open(p,'club',1,()=>0),[{credits:40}]);assert.equal(p.credits,c+40);
+console.log('Economy rules passed: 140 distinct designs across 24 families, legacy migration, daily/weekly rotation, non-consecutive login, daily missions, case grants, no duplicate rewards, random fallback and validation.');
 
 
 const wallet={credits:10};C.buyIn(wallet,'table',5);assert.equal(wallet.credits,5);assert.equal(wallet.tableWallet.chips,500);assert.throws(()=>C.buyIn(wallet,'other',1));C.checkpoint(wallet,'table',467);assert.equal(C.cashOut(wallet,'table'),467);assert.equal(wallet.credits,9.67);assert.equal(C.cashOut(wallet,'table'),0);assert.equal(wallet.credits,9.67);assert.throws(()=>C.buyIn(wallet,'bad',10));assert.throws(()=>C.buyIn(wallet,'bad',1.5));C.claimAllowance(wallet,0);assert.equal(wallet.credits,14.67);assert.throws(()=>C.claimAllowance(wallet,0));C.claimAllowance(wallet,86400000);assert.equal(wallet.credits,19.67);console.log('Wallet conversions and daily allowance passed.');
@@ -70,7 +70,23 @@ for(const g of Object.keys(C.ARCADE))for(const t of Object.keys(C.TICKETS))asser
 const rankPlayer=P.fresh();rankPlayer.rp=99;P.reward(rankPlayer,'draw',1);assert.equal(rankPlayer.arcadeTickets.rare,1);P.reward(rankPlayer,'draw',-1);rankPlayer.rp=99;P.reward(rankPlayer,'draw',1);assert.equal(rankPlayer.arcadeTickets.rare,1);
 const sourcePlayer=P.fresh();C.claimDaily(sourcePlayer,d0);assert.equal(sourcePlayer.arcadeTickets.common,2);
 sourcePlayer.boxes.club=1;sourcePlayer.boxes.royal=1;sourcePlayer.boxes.imperial=1;
-for(const [box,t] of [['club','common'],['royal','rare'],['imperial','legendary']]){const before=sourcePlayer.arcadeTickets[t],r=C.open(sourcePlayer,box,1,()=>.99)[0];assert.equal(r.ticket,t);assert.equal(sourcePlayer.arcadeTickets[t],before+1);if(r.item)assert.notEqual(C.item(r.item).source,'arcade');}
+for(const box of Object.keys(C.BOXES)){const before=sourcePlayer.arcadeTickets.legendary,r=C.open(sourcePlayer,box,1,()=>.999999)[0];assert.equal(r.ticket,'legendary');assert.equal(r.ticketCount,1);assert.equal(sourcePlayer.arcadeTickets.legendary,before+1);assert.ok(r.item);assert.notEqual(C.item(r.item).source,'arcade');}
+for(const [box,b] of Object.entries(C.BOXES)){
+ const full=P.fresh('Full collection');full.owned=C.ITEMS.map(i=>i.id);full.boxes[box]=5;
+ const originalCredits=full.credits,originalTickets={...full.arcadeTickets};
+ const rolls=(...vals)=>()=>{assert.ok(vals.length,'Unexpected random call');return vals.shift()};
+ const lo=C.open(full,box,1,rolls(0,0))[0];assert.deepEqual(lo,{credits:b.creditRange[0]});
+ const hi=C.open(full,box,1,rolls(.49,.999999))[0];assert.deepEqual(hi,{credits:b.creditRange[1]});
+ const tickets=C.open(full,box,1,rolls(.5,.999999,.999999))[0];assert.deepEqual(tickets,{ticket:'legendary',ticketCount:3});
+ const both=C.open(full,box,1,rolls(.7,0,0,.999999))[0];assert.equal(both.credits,b.creditRange[0]);assert.equal(both.ticketCount,2);assert.equal(both.ticket,Object.keys(b.ticketWeights).find(t=>b.ticketWeights[t]>0));
+ const one=C.open(full,box,1,rolls(.69,.999999,0))[0];assert.deepEqual(one,{ticket:'legendary',ticketCount:1});
+ assert.equal(full.boxes[box],0);assert.equal(full.credits,originalCredits+lo.credits+hi.credits+both.credits);
+ assert.equal(full.arcadeTickets.legendary,originalTickets.legendary+4+(both.ticket==='legendary'?2:0));assert.equal(full.arcadeTickets[both.ticket],originalTickets[both.ticket]+2+(both.ticket==='legendary'?4:0));
+ assert.equal(full.reveals.length,5);assert.equal(full.reveals[0].ticketCount,1);assert.equal(Object.values(b.ticketWeights).reduce((a,v)=>a+v,0),100);
+ assert.equal(.8*(b.creditRange[0]+b.creditRange[1])/2,{club:80,royal:160,imperial:300}[box]);
+}
+assert.equal(Object.values(C.CASE_FALLBACK).reduce((a,b)=>a+b,0),100);
+console.log('Varied case rewards: all bundle types, credit bounds, ticket weights, quantities, grant accounting and receipts passed.');
 console.log('Bonus Arcade: all four games, exact scratch/dice outcomes, exclusive pool, odds, starter/milestone/case tickets and replay protection passed.');
 
 const seasonPlayer=P.fresh('Seasonal'),x=C.SEASONS[0],y=C.SEASONS[1];

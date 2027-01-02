@@ -153,14 +153,34 @@ function grant(p,r){if(r.credits)p.credits+=r.credits;if(r.box)p.boxes[r.box]+=(
 function claimMission(p,id,now=Date.now()){let m=dailyState(p,now),task=MISSIONS.find(x=>x.id===id);if(!task||task.progress(m)<task.goal||m.claimed.includes(id))throw Error('Mission reward not available.');m.claimed.push(id);grant(p,task.reward);return task.reward}
 function onHand(p,mode,net,now=Date.now()){let m=dailyState(p,now);m.hands++;seasonalHand(p,now);if(net>0)m.wins++;if(!m.modes.includes(mode))m.modes.push(mode);if(p.hands%5===0)p.boxes.club++;if(p.hands%25===0)p.boxes.royal++;if(p.hands%100===0)p.boxes.imperial++;arcadeMilestones(p)}
 const BOXES={
- club:{name:'Club Case',desc:'Earned every 5 completed practice hands, through missions and login rewards.',weights:{Rare:70,Epic:25,Legendary:5},fallback:80,art:'#b99154',secondary:'#3b2b19'},
- royal:{name:'Royal Case',desc:'Earned every 25 completed hands and on the seventh login claim.',weights:{Rare:20,Epic:60,Legendary:20},fallback:160,art:'#9c7ce5',secondary:'#37214e'},
- imperial:{name:'Imperial Case',desc:'Earned every 100 completed practice hands.',weights:{Epic:45,Legendary:40,Mythic:15},fallback:300,art:'#e6ba70',secondary:'#55321d'}
+ club:{name:'Club Case',desc:'Earned every 5 completed practice hands, through missions and login rewards.',weights:{Rare:70,Epic:25,Legendary:5},creditRange:[40,160],ticketWeights:{common:65,rare:25,epic:8,legendary:2},art:'#b99154',secondary:'#3b2b19'},
+ royal:{name:'Royal Case',desc:'Earned every 25 completed hands and on the seventh login claim.',weights:{Rare:20,Epic:60,Legendary:20},creditRange:[80,320],ticketWeights:{common:15,rare:50,epic:28,legendary:7},art:'#9c7ce5',secondary:'#37214e'},
+ imperial:{name:'Imperial Case',desc:'Earned every 100 completed practice hands.',weights:{Epic:45,Legendary:40,Mythic:15},creditRange:[150,600],ticketWeights:{common:0,rare:5,epic:35,legendary:60},art:'#e6ba70',secondary:'#55321d'}
 };
 function pool(p,rarity){return ITEMS.filter(i=>i.source!=='weekly'&&i.source!=='arcade'&&i.source!=='seasonal'&&i.price>0&&i.rarity===rarity&&!p.owned.includes(i.id))}
 function boxOdds(p,id){ensure(p);let b=Object.hasOwn(BOXES,id)?BOXES[id]:null;if(!b)return [];let eligible=Object.entries(b.weights).filter(([r])=>pool(p,r).length);let sum=eligible.reduce((s,[,w])=>s+w,0);return sum?eligible.map(([rarity,w])=>({rarity,percent:w/sum*100})):[]}
-function open(p,id,count=1,random=Math.random,now=Date.now()){ensure(p);let b=Object.hasOwn(BOXES,id)?BOXES[id]:null;if(!b||!Number.isInteger(count)||count<1||count>5||p.boxes[id]<count)throw Error('Not enough cases.');let results=[];for(let j=0;j<count;j++){p.boxes[id]--;let odds=boxOdds(p,id),r;if(!odds.length){p.credits+=b.fallback;r={credits:b.fallback}}else{let x=random()*100,rarity=odds.at(-1).rarity;for(let o of odds){x-=o.percent;if(x<0){rarity=o.rarity;break}}let list=pool(p,rarity),i=list[Math.min(list.length-1,Math.floor(random()*list.length))];p.owned.push(i.id);r={item:i.id,rarity:i.rarity}}const ticket={club:'common',royal:'rare',imperial:'legendary'}[id];ticketGrant(p,ticket);r.ticket=ticket;results.push(r);p.reveals.unshift({...r,box:id,at:now})}p.reveals=p.reveals.slice(0,30);return results}
+// When the cosmetic pool is exhausted, choose a non-empty reward bundle.
+const CASE_FALLBACK={credits:50,tickets:20,both:30};
+function weightedKey(weights,random){const entries=Object.entries(weights).filter(([,w])=>w>0);let roll=random()*entries.reduce((sum,[,w])=>sum+w,0);for(const [key,w] of entries){roll-=w;if(roll<0)return key}return entries.at(-1)[0]}
+function rangeRoll(min,max,random){return min+Math.min(max-min,Math.floor(random()*(max-min+1)))}
+function open(p,id,count=1,random=Math.random,now=Date.now()){
+ ensure(p);let b=Object.hasOwn(BOXES,id)?BOXES[id]:null;if(!b||!Number.isInteger(count)||count<1||count>5||p.boxes[id]<count)throw Error('Not enough cases.');
+ let results=[];for(let j=0;j<count;j++){
+  p.boxes[id]--;let odds=boxOdds(p,id),r={},ticketMax=0;
+  if(!odds.length){
+   const kind=weightedKey(CASE_FALLBACK,random);
+   if(kind!=='tickets'){r.credits=rangeRoll(...b.creditRange,random);p.credits=Math.round((p.credits+r.credits)*100)/100}
+   if(kind!=='credits')ticketMax=kind==='tickets'?3:2;
+  }else{
+   const rarity=weightedKey(Object.fromEntries(odds.map(o=>[o.rarity,o.percent])),random),list=pool(p,rarity),i=list[rangeRoll(0,list.length-1,random)];
+   p.owned.push(i.id);r={item:i.id,rarity:i.rarity};ticketMax=1;
+  }
+  if(ticketMax){r.ticket=weightedKey(b.ticketWeights,random);r.ticketCount=ticketMax===1?1:rangeRoll(1,ticketMax,random);ticketGrant(p,r.ticket,r.ticketCount)}
+  results.push(r);p.reveals.unshift({...r,box:id,at:now});
+ }
+ p.reveals=p.reveals.slice(0,30);return results;
+}
 function snapshot(p,now=Date.now()){ensure(p);dailyState(p,now);return {day:day(now),deals:deals(now),weekly:weekly(now).map(i=>i.id)}}
-return {SEASONS,seasonalShop,seasonalView,ITEMS,TYPES,FAMILIES,RARITY,defaults,item,ensure,buyIn,checkpoint,cashOut,claimAllowance,day,today,week,deals,weekly,buy,equip,LOGIN,claimDaily,MISSIONS,claimMission,dailyState,onHand,BOXES,boxOdds,open,snapshot,TICKETS,ARCADE,arcadeOdds,playArcade};
+return {SEASONS,seasonalShop,seasonalView,ITEMS,TYPES,FAMILIES,RARITY,defaults,item,ensure,buyIn,checkpoint,cashOut,claimAllowance,day,today,week,deals,weekly,buy,equip,LOGIN,claimDaily,MISSIONS,claimMission,dailyState,onHand,BOXES,CASE_FALLBACK,boxOdds,open,snapshot,TICKETS,ARCADE,arcadeOdds,playArcade};
 });
 

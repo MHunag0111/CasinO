@@ -4,7 +4,7 @@ const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('nod
 const nodes=new Map(),events={},jobs=new Map(),data=new Map();let j=0;
 function node(q){if(!nodes.has(q))nodes.set(q,{innerHTML:'',textContent:'',hidden:false,value:'',dataset:{},classList:{add(){},remove(){},toggle(){}},style:{setProperty(){}}});return nodes.get(q);}
 const env={window:{CasinO:E,CasinoCrests:require('./crests.js'),CasinoEconomy:require('./economy.js')},document:{querySelector:node,querySelectorAll:()=>[],documentElement:{style:{setProperty(){}}},addEventListener:(type,cb)=>events[type]=cb},location:{protocol:'file:'},localStorage:{getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)},setTimeout:(f,ms)=>{let id=++j;jobs.set(id,{f,ms});return id},clearTimeout:id=>jobs.delete(id),setInterval:()=>0,clearInterval(){},Math,Date,console,navigator:{}};
-vm.createContext(env);vm.runInContext(fs.readFileSync(__dirname+'/app.js','utf8').replace(/\}\)\(\);\s*$/,'globalThis.testAnimateCards=animateCards;globalThis.testMotionEnd=motionEnd;globalThis.testRevealGate=revealGate;globalThis.testNotifyProgress=notifyProgress;globalThis.testCloudCommand=cloudCommand;globalThis.testProfile=()=>profile;globalThis.testDiceArt=diceArt;globalThis.testDeckDesign=deckDesign;globalThis.testCosmeticArt=cosmeticArt;globalThis.testCard=card;})();'),env);
+vm.createContext(env);vm.runInContext(fs.readFileSync(__dirname+'/app.js','utf8').replace(/\}\)\(\);\s*$/,'globalThis.testAnimateCards=animateCards;globalThis.testMotionEnd=motionEnd;globalThis.testRevealGate=revealGate;globalThis.testNotifyProgress=notifyProgress;globalThis.testCloudCommand=cloudCommand;globalThis.testProfile=()=>profile;globalThis.testDiceArt=diceArt;globalThis.testDeckDesign=deckDesign;globalThis.testCosmeticArt=cosmeticArt;globalThis.testCard=card;globalThis.testRevealRewardArt=revealRewardArt;})();'),env);
 const html=()=>node('#main').innerHTML;
 const click=(d)=>events.click({target:{closest:()=>({dataset:d,disabled:false})},preventDefault(){}});
 const enter=mode=>{click({start:mode});assert.ok(node('#modal-content').innerHTML.includes('Buy in'));node('#buyInAmount').value='5';node('#buyInConfirm').onclick()};
@@ -159,6 +159,13 @@ console.log('Table tutorials, reward summary, staggered reveal lock and responsi
  click({openCase:'club',count:'3'});await Promise.resolve();await Promise.resolve();click({reveal:'0'});click({revealSkip:'1'});assert.ok(cards.every(n=>n.writes===1));assert.ok(!cards[0].classes.has('skip'));assert.ok(cards.slice(1).every(n=>n.classes.has('skip')&&n.classes.has('revealed')));assert.ok(controls.every(n=>n.disabled));node('#closeReveal').onclick();
  click({reveal:'0'});assert.equal(cards[0].writes,1);modalContent.querySelector=originalQuery;modalContent.querySelectorAll=originalQueryAll;
  console.log('Case reveals: individual, reveal all, skip, repeated clicks, stable DOM and previously opened animations passed.');
+ assert.ok(env.testRevealRewardArt({ticket:'legendary',ticketCount:3}).includes('3 × Legendary tickets'));
+ assert.ok(!env.testRevealRewardArt({ticket:'legendary',ticketCount:3}).includes('Credits'));
+ assert.ok(env.testRevealRewardArt({credits:88,ticket:'rare',ticketCount:2}).includes('2 × Rare tickets'));
+ assert.ok(env.testRevealRewardArt({credits:88}).includes('88'));assert.ok(env.testRevealRewardArt({credits:88,ticket:'common'}).includes('Common ticket'));
+ const ownedBefore=ap.owned,historyBefore=ap.reveals;ap.owned=eco.ITEMS.map(i=>i.id);ap.reveals=[{box:'club',ticket:'epic',ticketCount:2},{box:'royal',credits:120,ticket:'rare'}];click({page:'cases'});
+ assert.ok(html().includes('40–160 credits when awarded'));assert.ok(html().includes('Credits only 50%'));assert.ok(html().includes('Tickets only 20%'));assert.ok(html().includes('Legendary 60%'));assert.ok(html().includes('2 × Epic tickets'));assert.ok(html().includes('120 credits'));ap.owned=ownedBefore;ap.reveals=historyBefore;
+
  ap.arcadeTickets.common=4;
  click({page:'arcade'});if(!node('#modal').hidden)node('#yesModal').onclick();assert.ok(html().includes('Bonus Arcade'));assert.ok(html().includes('Lucky Wheel'));assert.ok(html().includes('Reward chances'));
  click({arcadePlay:'1'});await Promise.resolve();await Promise.resolve();click({arcadeReveal:'1'});assert.ok(html().includes('REWARD ADDED'));
