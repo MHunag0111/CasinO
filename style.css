@@ -399,8 +399,9 @@
 .pattern-snow:after,.pattern-fireworks:after{content:'';pointer-events:none;position:absolute;inset:0;border-radius:inherit;background-image:radial-gradient(circle,#fff 0 1px,transparent 2px),radial-gradient(circle,#b8f3ff 0 1.5px,transparent 3px);background-size:29px 37px,47px 53px;animation:seasonSnow 6s linear infinite}
 .pattern-fireworks:after{background-image:radial-gradient(circle,#ffe2a2 0 2px,transparent 4px),repeating-conic-gradient(from 15deg at 70% 35%,#ebbf7055 0deg 2deg,transparent 3deg 35deg);background-size:47px 53px,100% 100%;animation:seasonGlow 3s ease-in-out infinite}
 .seasonal-panel{padding:16px;border:1px solid #92734488;border-radius:16px;margin-block:20px;background:#131a1d}
-.seasonal-title{font-weight:800;color:#ffdc96;animation:seasonGlow 3s ease infinite}
-html[data-seasonal-title=christmas2026] .seasonal-title{color:#bff7ff}
+.seasonal-title{--season-title-glow:#d5b36c;font-weight:800;color:#ffdc96;background:transparent;box-shadow:none;filter:none;text-shadow:0 0 7px var(--season-title-glow);animation:seasonTitleGlow 3s ease-in-out infinite}
+html[data-seasonal-title=christmas2026] .seasonal-title{--season-title-glow:#62f1dc;color:#bff7ff}
+@keyframes seasonTitleGlow{0%,100%{text-shadow:0 0 4px var(--season-title-glow),0 0 8px var(--season-title-glow)}50%{text-shadow:0 0 5px var(--season-title-glow),0 0 15px var(--season-title-glow)}}
 html[data-frame-pattern=snow] #avatar,html[data-back-pattern=snow] .card.back,html[data-chip-pattern=snow] .chip{animation:seasonGlow 3s ease infinite}
 html[data-frame-pattern=fireworks] #avatar,html[data-back-pattern=fireworks] .card.back,html[data-chip-pattern=fireworks] .chip{animation:seasonGlow 3s ease infinite}
 @keyframes seasonSnow{from{background-position:0 0,0 0}to{background-position:29px 74px,-47px 106px}}
