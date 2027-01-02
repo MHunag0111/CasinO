@@ -1,3 +1,7 @@
+## v0.10.4 — Case reveal continuity
+
+Each reward card is updated in place when first revealed. Revealing another card, revealing all, or skipping remaining animations no longer rebuilds the grid or replays previously revealed cards.
+
 ## v0.10.3 — Lobby chip emblem
 
 The banner chip always displays the CasinO C, retaining its equipped color, finish and edge pattern, including seasonal chips.

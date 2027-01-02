@@ -144,7 +144,22 @@ assert.ok(css.includes('@media(min-width:761px){.game-grid{grid-template-columns
 console.log('Table tutorials, reward summary, staggered reveal lock and responsive layout rules passed.');
 // Cloud responses are compared against the current profile, not an untrusted client award.
 (async()=>{
- const ap=env.testProfile();ap.arcadeTickets.common=4;
+ // Exercise actual case opening with a minimal in-place DOM fixture.
+ const ap=env.testProfile();ap.boxes.club=5;click({page:'cases'});if(!node('#modal').hidden&&node('#yesModal').onclick)node('#yesModal').onclick();
+ const modalContent=node('#modal-content'), originalQuery=modalContent.querySelector,originalQueryAll=modalContent.querySelectorAll;
+ const makeRewardNode=(i)=>{const attrs={'data-reveal':String(i)},classes=new Set(['unrevealed']),n={attrs,classes,writes:0,animations:0,tabIndex:0,body:'',removeAttribute(k){delete attrs[k]},setAttribute(k,v){attrs[k]=v},classList:{add(k){if(k==='revealed'&&!classes.has(k))n.animations++;classes.add(k)},remove(k){classes.delete(k)}}};Object.defineProperty(n,'innerHTML',{get:()=>n.body,set:v=>{n.body=v;n.writes++}});return n};
+ let cards=[0,1,2,3,4].map(makeRewardNode),controls=[{disabled:false},{disabled:false}];
+ modalContent.querySelector=sel=>cards.find(n=>sel==='[data-reveal="'+n.attrs['data-reveal']+'"]')||null;modalContent.querySelectorAll=()=>controls;
+ click({openCase:'club',count:'5'});await Promise.resolve();await Promise.resolve();
+ const initialMarkup=modalContent.innerHTML;assert.ok(initialMarkup.includes('Reveal reward 5'));
+ click({reveal:'0'});assert.equal(cards[0].animations,1);assert.equal(cards[0].writes,1);const firstBody=cards[0].body;
+ click({reveal:'1'});click({reveal:'0'});assert.equal(cards[0].animations,1);assert.equal(cards[0].writes,1);assert.equal(cards[0].body,firstBody);assert.equal(cards[1].animations,1);assert.equal(modalContent.innerHTML,initialMarkup);
+ click({revealAll:'1'});assert.ok(cards.every(n=>n.writes===1&&n.animations===1&&n.classes.has('revealed')));assert.ok(controls.every(n=>n.disabled));assert.equal(modalContent.innerHTML,initialMarkup);
+ node('#closeReveal').onclick();ap.boxes.club=3;cards=[0,1,2].map(makeRewardNode);controls=[{disabled:false},{disabled:false}];
+ click({openCase:'club',count:'3'});await Promise.resolve();await Promise.resolve();click({reveal:'0'});click({revealSkip:'1'});assert.ok(cards.every(n=>n.writes===1));assert.ok(!cards[0].classes.has('skip'));assert.ok(cards.slice(1).every(n=>n.classes.has('skip')&&n.classes.has('revealed')));assert.ok(controls.every(n=>n.disabled));node('#closeReveal').onclick();
+ click({reveal:'0'});assert.equal(cards[0].writes,1);modalContent.querySelector=originalQuery;modalContent.querySelectorAll=originalQueryAll;
+ console.log('Case reveals: individual, reveal all, skip, repeated clicks, stable DOM and previously opened animations passed.');
+ ap.arcadeTickets.common=4;
  click({page:'arcade'});if(!node('#modal').hidden)node('#yesModal').onclick();assert.ok(html().includes('Bonus Arcade'));assert.ok(html().includes('Lucky Wheel'));assert.ok(html().includes('Reward chances'));
  click({arcadePlay:'1'});await Promise.resolve();await Promise.resolve();click({arcadeReveal:'1'});assert.ok(html().includes('REWARD ADDED'));
  click({arcadeGame:'scratch'});click({arcadePlay:'1'});await Promise.resolve();await Promise.resolve();for(let i=0;i<9;i++)click({arcadeScratch:String(i)});assert.ok(html().includes('REWARD ADDED'));
